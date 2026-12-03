@@ -55,7 +55,7 @@ class CollectionCleanupTests(unittest.TestCase):
             "Acid Test",
             "cd Player Stories",
             "An Unabridged History of the World",
-            "Record Set Right",
+            "Record Set Straight Again",
         ):
             self.assertIsNone(collection_title_reason(title), title)
 

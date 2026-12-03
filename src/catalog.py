@@ -9,6 +9,7 @@ from .api.openlibrary import OpenLibraryClient, extract_series_info, extract_isb
 from .api.googlebooks import GoogleBooksClient
 from .author_classification import organization_author_reason
 from .ingest import normalize_author_name
+from .catalog_inspections import WorkInspectionLedger
 
 
 def reading_history_author_keys(db_session: Session) -> set[str]:
@@ -387,7 +388,9 @@ def fetch_author_catalog(author: Author, db_session: Session,
                          catalog_count_hint: int = None,
                          collect_new_or_updated_ids: List = None,
                          global_work_lookup: Dict[str, AuthorCatalogBook] = None,
-                         history_books: List[Book] = None) -> Dict:
+                         history_books: List[Book] = None,
+                         discovery_mode: str = 'full',
+                         ignore_recent_check: bool = False) -> Dict:
     """
     Fetch catalog for an author and store in database
     
@@ -406,9 +409,15 @@ def fetch_author_catalog(author: Author, db_session: Session,
         Dict with stats about fetched books, or {'error': str, 'is_systemic': bool}
         is_systemic=True means this is a network/API issue, not just author not found
     """
+    if discovery_mode not in ('full', 'search'):
+        raise ValueError('Choose full or search discovery.')
+    # Explicit opt-outs apply even to a forced refresh and direct callers.
+    if author.skip_catalog or author.hidden:
+        return {'skipped': True, 'reason': 'Catalog checks disabled for this author'}
+
     # Check if recently fetched (unless force refresh)
     # Optimization: use catalog_count_hint if provided (from pre-filter) to avoid extra query
-    if not force_refresh and author.last_catalog_check:
+    if not force_refresh and not ignore_recent_check and author.last_catalog_check:
         days_since = (datetime.utcnow() - author.last_catalog_check).days
         if days_since < 7:  # Don't refetch if checked within 7 days
             # Only skip if they actually have catalog books (successful previous fetch)
@@ -467,6 +476,10 @@ def fetch_author_catalog(author: Author, db_session: Session,
     
     books_added = 0
     books_updated = 0
+    edition_matches = []
+    skipped_inspected = 0
+    discovery_used = 'full'
+    discovery_error = None
     added_books = []
     new_or_updated_books = []  # Track for match_catalog_to_history and optional cleanup
     
@@ -474,6 +487,8 @@ def fetch_author_catalog(author: Author, db_session: Session,
     existing_catalog_books = db_session.query(AuthorCatalogBook).filter_by(
         author_id=author.id
     ).all()
+    from .audience_preferences import load_policy, book_is_excluded
+    audience_policy = load_policy(db_session)
     existing_work_keys = {book.open_library_key for book in existing_catalog_books if book.open_library_key}
     existing_catalog_count = len(existing_catalog_books)
     
@@ -488,11 +503,36 @@ def fetch_author_catalog(author: Author, db_session: Session,
         if book.isbn:
             existing_by_isbn[(author.id, book.isbn)] = book
     
+    from .deduplication.aliases import load_aliases, alias_match, remember
+    from .deduplication.catalog_cleanup import _assessment, is_automatic_cleanup_match
+    from types import SimpleNamespace
+    edition_aliases = load_aliases(db_session)
+    catalog_by_id = {book.id: book for book in existing_catalog_books}
+    from .deduplication.within_author import work_title, _canonical_spelling
+    from collections import defaultdict
+    work_candidates = defaultdict(list)
+    known_series = set()
+    def index_candidate(book):
+        key = _canonical_spelling(work_title(book.title, book.series_name))
+        if not any(item is book for item in work_candidates[key]):
+            work_candidates[key].append(book)
+        if book.series_name:
+            known_series.add(book.series_name)
+    for book in existing_catalog_books:
+        index_candidate(book)
+    # Existing editorial/user-confirmed aliases remain valid evidence too.
+    from .curated_series import load_profiles
+    for entry in load_profiles(db_session).get(author.name.casefold(), []):
+        matches = [book for book in existing_catalog_books if book.title in entry['titles']]
+        if len(matches) == 1:
+            edition_aliases.append(dict(author_id=author.id, catalog_id=matches[0].id,
+                                        titles=entry['titles'], isbns=[], work_keys=[]))
+
     if existing_work_keys:
         print(f"  Found {len(existing_work_keys)} existing catalog books - will skip processing these")
     
     # OPTION 2: Calculate cutoff year for recent books filtering
-    should_filter_recent = only_recent and existing_catalog_count > 0
+    should_filter_recent = only_recent and (existing_catalog_count > 0 or discovery_mode == 'search')
     cutoff_year = None
     if should_filter_recent:
         cutoff_year = datetime.utcnow().year - recent_years
@@ -532,7 +572,16 @@ def fetch_author_catalog(author: Author, db_session: Session,
             # Catalog discovery must always use a current, complete author-work
             # listing. Detail/edition caches are safe for routine recent checks,
             # while an explicit full refresh bypasses those caches as well.
-            works = ol_client.get_author_works(author_key, limit=None, fresh=True)
+            if discovery_mode == 'search' and cutoff_year is not None and not force_refresh:
+                try:
+                    works = ol_client.get_recent_author_works(author_key, cutoff_year, fresh=True)
+                    discovery_used = 'search'
+                except requests.RequestException as exc:
+                    discovery_error = str(exc)
+                    discovery_used = 'full_fallback'
+                    works = ol_client.get_author_works(author_key, limit=None, fresh=True)
+            else:
+                works = ol_client.get_author_works(author_key, limit=None, fresh=True)
         except requests.RequestException as e:
             db_session.rollback()
             return {'error': f'Network/API error: {e}', 'is_systemic': True}
@@ -543,21 +592,33 @@ def fetch_author_catalog(author: Author, db_session: Session,
         if not works:
             print(f"  No works found for {author.name}")
         
+        listed_work_keys = {work.get('key') for work in works} if force_refresh else set()
         skipped_existing = 0
         skipped_old = 0
+        inspections = WorkInspectionLedger(db_session, author.id)
         
         for work in works:
             work_key = work.get('key', '')
             if not work_key:
                 continue
             
+            if book_is_excluded({'author': author.name, 'title': work.get('title', ''),
+                                 'series_name': None}, audience_policy):
+                continue
+
             # OPTION 1: Skip if we already have this work (by Open Library key)
             if not force_refresh and work_key in existing_work_keys:
                 skipped_existing += 1
                 continue  # Skip - already have this book, saves 2 API calls (work_details + editions)
+
+            if inspections.reusable(work):
+                skipped_inspected += 1
+                continue
+            # Full refresh updates accepted books, but never retries rejected works.
+            fresh_details = force_refresh
             
             # Get work details (need this for title and early publication date check)
-            work_details = ol_client.get_work_details(work_key, fresh=force_refresh)
+            work_details = ol_client.get_work_details(work_key, fresh=fresh_details)
             if not work_details:
                 continue
             
@@ -570,16 +631,23 @@ def fetch_author_catalog(author: Author, db_session: Session,
                 pub_year = extract_year_from_work_details(work_details)
                 if pub_year and pub_year < cutoff_year:
                     skipped_old += 1
+                    inspections.remember(work, 'old_publication', pub_year)
                     continue  # Skip old book - saves 1 API call (editions)
                 # If pub_year is None, we'll check again after getting editions
             
             # Get editions to check language and ISBN (only if we got this far)
-            editions = ol_client.get_editions(work_key, fresh=force_refresh)
+            editions = ol_client.get_editions(work_key, fresh=fresh_details)
             english_edition = None
             publication_date = None
             
-            # Find an English edition and extract publication date
-            for edition in editions[:10]:  # Check first 10 editions
+            # Prefer explicit English evidence over editions whose language is unknown.
+            from .language_evidence import language_codes
+            verified = [edition for edition in editions
+                        if language_codes(edition) & {'eng', 'en', 'english'}]
+            verified.sort(key=lambda edition: not bool(str(edition.get('title') or '').strip()))
+            candidates = verified or editions
+            # Find an English edition and use its title together with its metadata.
+            for edition in candidates:
                 if is_english_language(work_details, edition):
                     english_edition = edition
                     # Extract publication date from edition
@@ -590,8 +658,22 @@ def fetch_author_catalog(author: Author, db_session: Session,
             
             # If no English edition found, check work itself
             if not english_edition and not is_english_language(work_details):
+                # Empty responses can represent API failure, not a stable
+                # language decision. Never suppress their next attempt.
+                if 0 < len(editions) < 100:
+                    inspections.remember(work, 'non_english')
                 continue  # Skip non-English works
             
+            if english_edition:
+                edition_title = str(english_edition.get('title') or '').strip()
+                if verified:
+                    if edition_title:
+                        title = edition_title
+                    elif not (work_details.get('languages') and is_english_language(work_details)):
+                        # An English edition without a title cannot establish an English
+                        # display title for an untranslated or language-unknown work.
+                        continue
+
             # If no publication date from edition, try work details
             if not publication_date:
                 publication_date = work_details.get('first_publish_date') or work_details.get('first_publish_year')
@@ -610,14 +692,17 @@ def fetch_author_catalog(author: Author, db_session: Session,
                 # Skip if publication year is before cutoff
                 if pub_year and pub_year < cutoff_year:
                     skipped_old += 1
+                    inspections.remember(work, 'old_edition', pub_year)
                     continue  # Skip old books
                 elif pub_year is None:
                     # If we can't determine publication year, include it to be safe
                     # (better to include than exclude potentially new books)
                     pass
+
+            inspections.forget(work_key)
             
             # Extract series info from Open Library data (now also checks title)
-            series_name, series_position = extract_series_info(work_details)
+            series_name, series_position = extract_series_info({**work_details, 'title': title})
             
             # If still no series found, try extracting directly from title as fallback
             # This handles cases where Open Library doesn't have series data but title has it
@@ -641,6 +726,18 @@ def fetch_author_catalog(author: Author, db_session: Session,
                             except ValueError:
                                 pass
             
+            # Apply persistent audience preference before accepting a discovery.
+            description = work_details.get('description') or ''
+            if isinstance(description, dict):
+                description = description.get('value') or ''
+            audience_candidate = {
+                'author': author.name, 'title': title, 'series_name': series_name,
+                'categories': ', '.join(str(value) for value in (work_details.get('subjects') or [])),
+                'description': str(description),
+            }
+            if book_is_excluded(audience_candidate, audience_policy):
+                continue
+
             # Get ISBN from English edition or work
             isbn = extract_isbn(work_details, english_edition) if english_edition else extract_isbn(work_details)
             if not isbn and english_edition:
@@ -660,6 +757,21 @@ def fetch_author_catalog(author: Author, db_session: Session,
             if not existing and isbn:
                 existing = existing_by_isbn.get((author.id, isbn))
             
+            incoming = SimpleNamespace(title=title, isbn=isbn, open_library_key=work_key,
+                                       series_name=series_name, series_position=series_position, id=None)
+            if not existing:
+                alias_id = alias_match(edition_aliases, author.id, title, isbn, work_key)
+                existing = catalog_by_id.get(alias_id)
+            if not existing:
+                keys = {_canonical_spelling(work_title(title, name))
+                        for name in {series_name, None, *known_series}}
+                candidates = {id(book): book for key in keys for book in work_candidates.get(key, [])}
+                matches = [book for book in candidates.values()
+                           if is_automatic_cleanup_match(_assessment(book, incoming))]
+                unique = {id(book): book for book in matches}
+                if len(unique) == 1:
+                    existing = next(iter(unique.values()))
+
             # Also check for duplicates across ALL authors (to catch duplicates from author group splits)
             # This is important when author groups are split - same book might be added to multiple authors
             # Optimization: use global lookup maps if provided (built once in fetch_all_author_catalogs)
@@ -698,9 +810,28 @@ def fetch_author_catalog(author: Author, db_session: Session,
                 previous_work_key = existing.open_library_key
                 previous_isbn = existing.isbn
                 previous_title_lower = (existing.title or '').lower().strip()
-                existing.title = title
-                existing.open_library_key = work_key or existing.open_library_key
-                existing.isbn = isbn or existing.isbn
+                if title != existing.title or work_key != existing.open_library_key:
+                    edition_matches.append(dict(catalog_id=existing.id, title=existing.title,
+                                                incoming_title=title, incoming_work_key=work_key))
+                # A forced refresh can correct the primary work or replace a
+                # missing listing with an exact-title match. Known alternate
+                # editions keep their identities without replacing the primary.
+                previous_identity = SimpleNamespace(id=existing.id, title=existing.title,
+                                                    open_library_key=previous_work_key, isbn=previous_isbn)
+                replaces_missing_work = (
+                    force_refresh and title_lower == previous_title_lower
+                    and previous_work_key not in listed_work_keys
+                    and alias_match(edition_aliases, author.id, None, None, work_key) is None
+                )
+                if force_refresh and (previous_work_key == work_key or replaces_missing_work):
+                    existing.title = title
+                    existing.open_library_key = work_key
+                    existing.isbn = isbn or previous_isbn
+                else:
+                    existing.open_library_key = previous_work_key or work_key
+                    existing.isbn = previous_isbn or isbn
+                remember(db_session, existing, [previous_identity, incoming])
+                edition_aliases.extend(load_aliases(db_session))
                 existing.series_name = series_name or existing.series_name
                 existing.series_position = series_position if series_position else existing.series_position
                 if publication_date:
@@ -716,11 +847,12 @@ def fetch_author_catalog(author: Author, db_session: Session,
                         existing_by_isbn.pop((author.id, previous_isbn), None)
                     if global_isbn_lookup is not None and global_isbn_lookup.get(previous_isbn) is existing:
                         global_isbn_lookup.pop(previous_isbn, None)
-                if previous_title_lower and previous_title_lower != title_lower:
+                current_title_lower = (existing.title or '').lower().strip()
+                if previous_title_lower and previous_title_lower != current_title_lower:
                     if existing_by_title.get((author.id, previous_title_lower)) is existing:
                         existing_by_title.pop((author.id, previous_title_lower), None)
-                if title_lower:
-                    existing_by_title[(author.id, title_lower)] = existing
+                if current_title_lower:
+                    existing_by_title[(author.id, current_title_lower)] = existing
                 if existing.open_library_key:
                     existing_by_work_key[existing.open_library_key] = existing
                     if global_work_lookup is not None:
@@ -729,6 +861,7 @@ def fetch_author_catalog(author: Author, db_session: Session,
                     existing_by_isbn[(author.id, existing.isbn)] = existing
                     if global_isbn_lookup is not None:
                         global_isbn_lookup[existing.isbn] = existing
+                index_candidate(existing)
                 books_updated += 1
                 new_or_updated_books.append(existing)
             else:
@@ -744,6 +877,7 @@ def fetch_author_catalog(author: Author, db_session: Session,
                     publication_date=publication_date
                 )
                 db_session.add(catalog_book)
+                index_candidate(catalog_book)
                 existing_by_work_key[work_key] = catalog_book
                 existing_by_title[(author.id, title_lower)] = catalog_book
                 if isbn:
@@ -764,6 +898,8 @@ def fetch_author_catalog(author: Author, db_session: Session,
             print(f"  ✓ Skipped {skipped_existing} existing books (saved ~{skipped_existing * 2} API calls)")
         if skipped_old > 0:
             print(f"  ✓ Skipped {skipped_old} old books (saved ~{skipped_old} API calls)")
+        if skipped_inspected:
+            print(f"  ✓ Reused {skipped_inspected} prior work decisions without fetching details/editions")
     
     # Match catalog books to your reading history
     # Optimization: if we added/updated books, only match those (faster)
@@ -789,7 +925,11 @@ def fetch_author_catalog(author: Author, db_session: Session,
     
     return {
         'books_added': books_added,
+        'work_inspections_reused': skipped_inspected,
+        'discovery_used': discovery_used,
+        'discovery_error': discovery_error,
         'books_updated': books_updated,
+        'edition_matches': edition_matches,
         'added_books': added_books,
         'total_catalog_books': db_session.query(AuthorCatalogBook).filter_by(
             author_id=author.id
@@ -814,6 +954,8 @@ def match_catalog_to_history(author: Author, db_session: Session,
     # Load your books once (or use provided list)
     if your_books is None:
         your_books = db_session.query(Book).filter_by(author=author.normalized_name).all()
+    from .history_crosscheck import normalize_work_title
+    book_by_work_title = {normalize_work_title(b.title): b for b in your_books if b.title}
     your_isbns = {b.isbn for b in your_books if b.isbn}
     your_titles = {b.title.lower().strip() for b in your_books if b.title}
     # Maps for resolving matched_book_id without extra queries
@@ -846,6 +988,12 @@ def match_catalog_to_history(author: Author, db_session: Session,
                 is_read = True
                 matched_book_id = matched_book.id
         
+        if not is_read and catalog_book.title:
+            matched_book = book_by_work_title.get(normalize_work_title(catalog_book.title))
+            if matched_book:
+                is_read = True
+                matched_book_id = matched_book.id
+
         # Match by title (in-memory exact match first)
         if not is_read and catalog_book.title:
             catalog_title_lower = catalog_book.title.lower().strip()
@@ -868,12 +1016,67 @@ def match_catalog_to_history(author: Author, db_session: Session,
         catalog_book.matched_book_id = matched_book_id
 
 
+def finalize_catalog_additions(db_session, results, candidate_ids):
+    """Report surviving unread discoveries, not rows inserted before cleanup."""
+    from .history_crosscheck import normalize_work_title, _author_key
+    read = {(_author_key(b.author), normalize_work_title(b.title))
+            for b in db_session.query(Book).all()}
+    excluded = set()
+    confirmed_english = set()
+    for rec in db_session.query(Recommendation).all():
+        key = (_author_key(rec.author), normalize_work_title(rec.title))
+        if rec.language_flag_source == 'review_english':
+            confirmed_english.add(key)
+        if rec.already_read:
+            read.add(key)
+        if rec.thumbs_down or rec.non_english or rec.duplicate:
+            excluded.add(key)
+    from .personal_language_review import PersonalLanguageModel
+    from .personal_language_cleanup import get_training_examples
+    from .language_evidence import CachedLanguageEvidence
+    model = PersonalLanguageModel(get_training_examples(db_session),
+                                  [b.title for b in db_session.query(Book).all()])
+    evidence = CachedLanguageEvidence()
+    uncertain = []
+    language_excluded = []
+    added = []
+    seen = set()
+    rows = db_session.query(AuthorCatalogBook, Author).join(Author).filter(
+        AuthorCatalogBook.id.in_(candidate_ids)
+    ).order_by(AuthorCatalogBook.id).all() if candidate_ids else []
+    from .audience_preferences import excluded_catalog_ids
+    audience_excluded = excluded_catalog_ids(db_session)
+    for book, author in rows:
+        if book.id in audience_excluded:
+            continue
+        key = (_author_key(author.name), normalize_work_title(book.title))
+        if book.is_read or key in read or key in excluded or key in seen:
+            continue
+        seen.add(key)
+        assessment = model.assess(book.title, metadata_checked=True,
+                                  edition_languages=evidence.codes(book.title, book.isbn, book.open_library_key))
+        item = {'title': book.title, 'author': author.name}
+        if assessment.confidence != 'none' and key not in confirmed_english:
+            item['reasons'] = list(assessment.reasons)
+            (language_excluded if assessment.confidence == 'high' else uncertain).append(item)
+            continue
+        added.append(item)
+    results['language_uncertain_books'] = uncertain
+    results['language_excluded_books'] = language_excluded
+    results['raw_books_added'] = results['total_books_added']
+    results['added_books'] = added
+    results['total_books_added'] = len(added)
+    results['filtered_books_added'] = results['raw_books_added'] - len(added)
+
+
 def fetch_all_author_catalogs(db_session: Session, force_refresh: bool = False, 
                               max_consecutive_errors: int = 5,
                               only_recent: bool = False,
                               recent_years: int = 3,
                               auto_cleanup: bool = False,
-                              progress_callback=None) -> Dict:
+                              progress_callback=None,
+                              discovery_mode: str = 'full',
+                              ignore_recent_check: bool = False) -> Dict:
     """
     Fetch catalogs for all authors in database
     
@@ -943,8 +1146,11 @@ def fetch_all_author_catalogs(db_session: Session, force_refresh: bool = False,
     organization_author_ids = {author.id for author in organization_authors}
     refresh_eligible_authors = [
         author for author in history_authors
-        if author.id not in organization_author_ids
+        if author.id not in organization_author_ids and not author.skip_catalog and not author.hidden
     ]
+    opted_out_count = sum(bool(author.skip_catalog or author.hidden) for author in history_authors)
+    if opted_out_count:
+        print(f"Skipping {opted_out_count} authors with catalog checks disabled or hidden.")
     if organization_authors:
         print(
             f"Skipping {len(organization_authors)} publisher/company-style author "
@@ -954,7 +1160,7 @@ def fetch_all_author_catalogs(db_session: Session, force_refresh: bool = False,
     
     # Pre-filter: only process authors that need a check (avoids work for recently-checked authors)
     catalog_counts = {}  # Initialize for use in loop
-    if not force_refresh and total_author_count > 0:
+    if not force_refresh and not ignore_recent_check and total_author_count > 0:
         catalog_counts = dict(
             db_session.query(AuthorCatalogBook.author_id, func.count(AuthorCatalogBook.id))
             .group_by(AuthorCatalogBook.author_id)
@@ -983,6 +1189,7 @@ def fetch_all_author_catalogs(db_session: Session, force_refresh: bool = False,
     # This eliminates expensive DB queries for cross-author duplicates
     print("Building global catalog lookup maps for duplicate detection...")
     all_catalog_books = db_session.query(AuthorCatalogBook).all()
+    initial_catalog_ids = {book.id for book in all_catalog_books}
     global_isbn_lookup = {}  # isbn -> first AuthorCatalogBook found
     global_work_lookup = {}  # Open Library work key -> first catalog row
     def rebuild_global_lookups(catalog_books=None):
@@ -1003,11 +1210,17 @@ def fetch_all_author_catalogs(db_session: Session, force_refresh: bool = False,
         'history_eligible_authors': len(history_authors),
         'historyless_authors_skipped': historyless_count,
         'organization_authors_skipped': len(organization_authors),
+        'opted_out_authors_skipped': opted_out_count,
         'refresh_eligible_authors': len(refresh_eligible_authors),
         'catalogs_fetched': 0,
         'catalogs_skipped': 0,
         'total_books_added': 0,
         'total_books_updated': 0,
+        'edition_matches': [],
+        'work_inspections_reused': 0,
+        'discovery_mode': discovery_mode,
+        'search_authors': 0,
+        'full_fallback_authors': 0,
         'added_books': [],
         'errors': [],
         'stopped_early': False
@@ -1023,11 +1236,17 @@ def fetch_all_author_catalogs(db_session: Session, force_refresh: bool = False,
     
     consecutive_errors = 0
     interrupted = False
-    new_or_updated_ids = [] if auto_cleanup else None
-    processed_author_ids = [] if auto_cleanup else None
+    new_or_updated_ids = [] if (auto_cleanup or discovery_mode == 'search') else None
+    processed_author_ids = [] if (auto_cleanup or discovery_mode == 'search') else None
     
     for i, author in enumerate(authors, 1):
         try:
+            # Settings can change while a batch is running. Recheck before the
+            # next author without cancelling an in-flight network request.
+            settings = db_session.query(Author.skip_catalog, Author.hidden).filter(Author.id == author.id).one_or_none()
+            if settings is None or settings.skip_catalog or settings.hidden:
+                results['catalogs_skipped'] += 1
+                continue
             print(f"[{i}/{len(authors)}] Fetching catalog for {author.name}...")
             report_progress(
                 f"Checking {author.name} — {i} of {len(authors)} authors",
@@ -1056,7 +1275,9 @@ def fetch_all_author_catalogs(db_session: Session, force_refresh: bool = False,
                                          global_work_lookup=global_work_lookup,
                                          catalog_count_hint=catalog_count_hint,
                                          collect_new_or_updated_ids=new_or_updated_ids,
-                                         history_books=history_by_author_id[author.id])
+                                         history_books=history_by_author_id[author.id],
+                                         discovery_mode=discovery_mode,
+                                         ignore_recent_check=ignore_recent_check)
             
             if result.get('skipped'):
                 results['catalogs_skipped'] += 1
@@ -1086,10 +1307,14 @@ def fetch_all_author_catalogs(db_session: Session, force_refresh: bool = False,
                     consecutive_errors = 0  # Reset counter for non-systemic errors
             else:
                 results['catalogs_fetched'] += 1
+                results['search_authors'] += result.get('discovery_used') == 'search'
+                results['full_fallback_authors'] += result.get('discovery_used') == 'full_fallback'
                 books_added = result.get('books_added', 0)
                 books_updated = result.get('books_updated', 0)
                 results['total_books_added'] += books_added
                 results['total_books_updated'] += books_updated
+                results['work_inspections_reused'] += result.get('work_inspections_reused', 0)
+                results['edition_matches'].extend(result.get('edition_matches', []))
                 results['added_books'].extend(result.get('added_books', []))
                 print(f"  ✓ Added {books_added} books, updated {books_updated}")
                 consecutive_errors = 0  # Reset error counter on success
@@ -1139,7 +1364,7 @@ def fetch_all_author_catalogs(db_session: Session, force_refresh: bool = False,
     
     # Use new/updated IDs when possible, but the dedupe stage compares those
     # rows with the full catalog of every affected author.
-    if auto_cleanup and processed_author_ids:
+    if (auto_cleanup or discovery_mode == 'search') and processed_author_ids and (discovery_mode != 'search' or new_or_updated_ids):
         report_progress(
             "Cleaning up new catalog entries…",
             current=len(authors),
@@ -1157,10 +1382,10 @@ def fetch_all_author_catalogs(db_session: Session, force_refresh: bool = False,
             else:
                 print(f"No new/updated books this run; running cleanup on all catalog books for the {len(processed_author_ids)} authors processed ({len(cleanup_ids)} books)...")
             print(f"{'='*60}\n")
-            remove_duplicate_titles(db_session, dry_run=False, catalog_book_ids=cleanup_ids)
+            results["duplicate_cleanup"] = remove_duplicate_titles(db_session, dry_run=False, catalog_book_ids=cleanup_ids)
             db_session.commit()
-            cleanup_non_english_books(db_session, dry_run=False, catalog_book_ids=cleanup_ids)
-            db_session.commit()
+            # Use the unified title + edition assessment below; the legacy
+            # accent-count cleanup cannot account for conflicting English evidence.
             from .collection_cleanup import cleanup_collection_titles
             collection_result = cleanup_collection_titles(
                 db_session,
@@ -1186,6 +1411,11 @@ def fetch_all_author_catalogs(db_session: Session, force_refresh: bool = False,
         else:
             print(f"\nNo catalog books to cleanup for the {len(processed_author_ids)} authors processed.")
     
+    if auto_cleanup or discovery_mode == 'search':
+        finalize_catalog_additions(
+            db_session, results, set(new_or_updated_ids) - initial_catalog_ids
+        )
+
     # This timestamp means the requested run completed, not merely that some
     # author progress was saved. Do not hide a stopped/interrupted refresh
     # behind a misleading fresh global status.
@@ -2179,6 +2409,7 @@ def remove_duplicate_titles(db_session: Session, dry_run: bool = True, author_li
             return {
                 'catalog_duplicates_found': catalog_result['clusters_found'],
                 'catalog_duplicates_removed': catalog_result['rows_removed'],
+                'catalog_merge_audit': catalog_result['audit'],
                 'catalog_review_candidates': catalog_result['manual_candidates'],
                 'catalog_protected_candidates': catalog_result['protected_candidates'],
                 'book_duplicates_found': len(book_dups_found),

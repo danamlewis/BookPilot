@@ -20,127 +20,24 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from src.models import init_db, get_session, AuthorCatalogBook, Author, Recommendation
 from sqlalchemy import func
+from sqlalchemy.orm import object_session
+from src.audience_preferences import load_policy
+
+
+def _audience_book(book, author_name=""):
+    return {"id": book.id, "author_id": book.author_id, "author": author_name,
+            "title": book.title, "series_name": book.series_name,
+            "categories": book.categories, "description": book.description}
 
 
 def is_childrens_book(book: AuthorCatalogBook) -> Tuple[bool, List[str]]:
-    """
-    Determine if a catalog book is a children's/junior fiction book.
-    
-    Returns:
-        Tuple of (is_childrens: bool, reasons: list)
-    """
-    reasons = []
-    title = book.title.lower() if book.title else ""
-    categories = (book.categories or "").lower()
-    description = (book.description or "").lower() if book.description else ""
-    
-    # Combine all text for searching
-    all_text = f"{title} {categories} {description}"
-    
-    # Pattern 1: Explicit children's/junior indicators in title
-    childrens_title_patterns = [
-        r'\bjunior\s+fiction\b',
-        r'\bchildren\'?s\s+(?:book|fiction|novel|story)',
-        r'\bkids\s+(?:book|fiction)',
-        r'\byoung\s+adult\b',  # YA books
-        r'\bya\s+(?:book|fiction|novel)',
-        r'\bmiddle\s+grade\b',
-        r'\btween\s+(?:book|fiction)',
-    ]
-    
-    for pattern in childrens_title_patterns:
-        if re.search(pattern, title, re.IGNORECASE):
-            match = re.search(pattern, title, re.IGNORECASE)
-            reasons.append(f"Children's indicator in title: '{match.group()}'")
-            return True, reasons
-    
-    # Pattern 1b: Series names that are typically children's (e.g., "Cul-de-Sac Kids")
-    childrens_series_keywords = [
-        r'\b(?:cul[-\s]?de[-\s]?sac\s+)?kids\b',  # "Cul-de-Sac Kids" or "Kids"
-        r'\b(?:goosebumps|percy\s+jackson|diary\s+of\s+a\s+wimpy\s+kid)\b',
-    ]
-    
-    for pattern in childrens_series_keywords:
-        if re.search(pattern, title, re.IGNORECASE):
-            # Check if it's in a series context (parentheses, or part of series name)
-            # "Cul-de-Sac Kids" in title or series name is a strong indicator
-            if book.series_name and re.search(pattern, book.series_name.lower(), re.IGNORECASE):
-                match = re.search(pattern, book.series_name, re.IGNORECASE)
-                reasons.append(f"Children's series name: '{match.group()}'")
-                return True, reasons
-            elif re.search(pattern, title, re.IGNORECASE):
-                # If it's in the title and looks like a series name
-                match = re.search(pattern, title, re.IGNORECASE)
-                reasons.append(f"Children's series in title: '{match.group()}'")
-                return True, reasons
-    
-    # Pattern 2: Age ranges in title or description
-    age_range_patterns = [
-        r'ages?\s+\d+\s*[-–—]?\s*\d+',  # "ages 8-12"
-        r'for\s+ages?\s+\d+',  # "for ages 8"
-        r'\d+\s*[-–—]\s*\d+\s+years?\s+old',  # "8-12 years old"
-        r'grade\s+\d+',  # "grade 3"
-        r'grades?\s+\d+\s*[-–—]\s*\d+',  # "grades 3-5"
-    ]
-    
-    for pattern in age_range_patterns:
-        if re.search(pattern, all_text, re.IGNORECASE):
-            match = re.search(pattern, all_text, re.IGNORECASE)
-            reasons.append(f"Age range indicator: '{match.group()}'")
-            return True, reasons
-    
-    # Pattern 3: Category indicators
-    childrens_categories = [
-        'juvenile fiction',
-        'juvenile literature',
-        'children\'s fiction',
-        'children\'s literature',
-        'young adult fiction',
-        'young adult literature',
-        'middle grade',
-        'picture book',
-        'early reader',
-        'chapter book',
-    ]
-    
-    for cat in childrens_categories:
-        if cat in categories:
-            reasons.append(f"Children's category: '{cat}'")
-            return True, reasons
-    
-    # Pattern 4: Common children's book series/keywords in description
-    childrens_keywords = [
-        'for children',
-        'for kids',
-        'for young readers',
-        'suitable for ages',
-        'recommended for ages',
-        'target audience: children',
-        'target audience: kids',
-    ]
-    
-    for keyword in childrens_keywords:
-        if keyword in description:
-            reasons.append(f"Children's keyword in description: '{keyword}'")
-            return True, reasons
-    
-    # Pattern 5: Series names that are typically children's
-    # This is more heuristic - could be expanded
-    childrens_series_patterns = [
-        r'\bgoosebumps\b',
-        r'\bharry potter\b',  # Could be debated, but often considered YA/children's
-        r'\bpercy jackson\b',
-        r'\bdiary of a wimpy kid\b',
-    ]
-    
-    # Only check if we have strong indicators
-    if any(re.search(pattern, all_text, re.IGNORECASE) for pattern in childrens_series_patterns):
-        # Check if it's explicitly in a children's context
-        if any(indicator in all_text for indicator in ['children', 'kids', 'young', 'juvenile']):
-            reasons.append("Known children's series with children's context")
-            return True, reasons
-    
-    return False, reasons
+    """Compatibility wrapper: juvenile only; YA and conflicts require review."""
+    from src.audience import detect_book_audience
+    author_name = book.author.name if book.author else ""
+    session = object_session(book)
+    references = load_policy(session).get('references') if session else None
+    result = detect_book_audience(_audience_book(book, author_name), references)
+    return result["audience"] == "juvenile", [e["reason"] for e in result["evidence"]]
 
 
 def analyze_author_childrens_books(author: Author, session) -> Dict:
@@ -152,13 +49,15 @@ def analyze_author_childrens_books(author: Author, session) -> Dict:
     # Filter: is_read=False, not non-English (same as recommendation system)
     from src.deduplication.language_detection import is_english_title
     
-    catalog_books = session.query(AuthorCatalogBook).filter_by(
-        author_id=author.id,
-        is_read=False
-    ).all()
+    catalog_books = session.query(AuthorCatalogBook).filter_by(author_id=author.id).all()
+    from src.audience import detect_catalog_audiences
+    audience_rows, _ = detect_catalog_audiences([
+        _audience_book(book, author.name) for book in catalog_books
+    ], load_policy(session).get('references'))
+    audiences = {row["id"]: row for row in audience_rows}
     
     # Filter out non-English books (same as recommendation system)
-    eligible_books = [b for b in catalog_books if is_english_title(b.title, b.isbn, b.open_library_key)]
+    eligible_books = [b for b in catalog_books if not b.is_read and is_english_title(b.title, b.isbn, b.open_library_key)]
     
     if not eligible_books:
         return {
@@ -171,9 +70,10 @@ def analyze_author_childrens_books(author: Author, session) -> Dict:
     # Check each catalog book
     childrens_books = []
     for book in eligible_books:
-        is_childrens, reasons = is_childrens_book(book)
-        
-        if is_childrens:
+        result = audiences[book.id]
+        reasons = [e["reason"] for e in result["evidence"]]
+
+        if result["audience"] == "juvenile":
             childrens_books.append({
                 'catalog_book': book,
                 'reasons': reasons
@@ -251,7 +151,7 @@ if __name__ == '__main__':
     session = get_session(engine)
     
     print("="*80)
-    print("CHILDREN'S BOOK DETECTION")
+    print("JUVENILE BOOK DETECTION (YA excluded; use audit_catalog_audiences.py for full evidence)")
     print("="*80)
     print()
     

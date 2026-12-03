@@ -21,6 +21,7 @@ data/*.backup*
 
 # Data and cache: keep directory structure (data/.gitkeep is committed), ignore contents
 data/cache/
+data/arrival-debug/
 *.csv
 *.json
 data/*.json
@@ -53,3 +54,17 @@ PRIVATE_*.md
 docs-dev/
 # Personal/export archives
 *.zip
+
+# Extension source and locked release tooling are public; personal JSON stays ignored.
+!browser-extension/manifest.json
+!browser-extension/package.json
+!browser-extension/package-lock.json
+node_modules
+web-ext-artifacts/
+*.xpi
+
+# Local user data, including SQLite sidecars and future export formats
+/data/*
+!/data/.gitkeep
+/author-review/reviews/
+.env.*

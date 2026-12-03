@@ -43,7 +43,7 @@ def normalize_title_for_matching(title: str) -> str:
     if not title:
         return ''
     
-    # Remove series info in parentheses: "Sea Before Us (Sunrise at Normandy Book #1)" -> "Sea Before Us"
+    # Remove series info in parentheses: "The Lantern Map (Ember Quay Book #1)" -> "The Lantern Map"
     # Pattern matches: (Series Name), (Series Name #1), (Book #1), etc.
     title = re.sub(r'\s*\([^)]*(?:series|book\s*#?\s*\d+|#\s*\d+)[^)]*\)', '', title, flags=re.IGNORECASE)
     

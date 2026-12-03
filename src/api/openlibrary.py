@@ -294,6 +294,60 @@ class OpenLibraryClient:
 
         return works if limit is None else works[:limit]
     
+    def get_recent_author_works(self, author_key: str, cutoff_year: int,
+                               *, fresh: bool = True, page_size: int = 100,
+                               include_undated: bool = True) -> List[Dict]:
+        """Experimental discovery: recent original publications plus undated works.
+
+        Dates/languages here only select candidates. The catalog pipeline still
+        verifies their details. Never use a short first page as a work limit.
+        """
+        identity = author_key.rsplit('/', 1)[-1]
+        if not re.fullmatch(r'OL\d+A', identity):
+            raise ValueError('Use a resolved Open Library author ID.')
+        if type(cutoff_year) is not int or not 1 <= cutoff_year <= 9999 or page_size < 1:
+            raise ValueError('Choose a valid year and page size.')
+        queries = [f'author_key:{identity} AND first_publish_year:[{cutoff_year} TO *]']
+        if include_undated:
+            queries.append(f'author_key:{identity} AND NOT first_publish_year:[* TO *]')
+        works = {}
+        for query in queries:
+            offset = 0
+            query_keys = set()
+            while True:
+                result = self._request('/search.json', {
+                    'q':query, 'fields':'key,title,first_publish_year,author_key,language,edition_count',
+                    'sort':'key', 'limit':page_size, 'offset':offset,
+                }, fresh=fresh)
+                total = result.get('numFound', result.get('num_found'))
+                docs = result.get('docs')
+                if type(total) is not int or total < 0 or not isinstance(docs, list) or result.get('numFoundExact') is False:
+                    raise OpenLibraryAPIError('Incomplete author search response.')
+                if not docs:
+                    if offset < total:
+                        raise OpenLibraryAPIError('Author search ended before all results were returned.')
+                    break
+                before = len(query_keys)
+                for doc in docs:
+                    if not isinstance(doc, dict) or not isinstance(doc.get('author_key'), list):
+                        raise OpenLibraryAPIError('Author search returned malformed work metadata.')
+                    key = doc.get('key', '')
+                    if not isinstance(key, str):
+                        raise OpenLibraryAPIError('Author search returned an invalid work key.')
+                    key = key if key.startswith('/works/') else '/works/' + key
+                    if not re.fullmatch(r'/works/OL\d+W', key) or identity not in doc.get('author_key', []):
+                        raise OpenLibraryAPIError('Author search returned an invalid work identity.')
+                    query_keys.add(key)
+                    works[key] = {**doc, 'key':key}
+                if len(query_keys) == before:
+                    raise OpenLibraryAPIError('Author search pagination repeated without progress.')
+                offset += len(docs)
+                if offset >= total:
+                    if len(query_keys) < total:
+                        raise OpenLibraryAPIError('Author search pages overlapped and omitted results.')
+                    break
+        return list(works.values())
+
     def get_work_details(self, work_key: str, *, fresh: bool = False) -> Dict:
         """Get detailed information about a work"""
         # Ensure work_key starts with /
@@ -347,7 +401,7 @@ def extract_series_info(work_data: Dict) -> tuple:
             paren_content = paren_match.group(1)
             
             # Look for "Book #N" or "#N" or "Book N" pattern
-            # Examples: "Brookstone Brides Book #3", "Brookstone Brides #3", "Series Name, Book 3"
+            # Examples: "The Lantern Quays Book #3", "The Lantern Quays #3", "Series Name, Book 3"
             book_pattern = re.search(r'(.+?)(?:\s+Book)?\s*#?\s*(\d+)', paren_content, re.IGNORECASE)
             if book_pattern:
                 # Extract series name (everything before "Book #N" or "#N")

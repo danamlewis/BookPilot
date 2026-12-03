@@ -371,6 +371,10 @@ def apply_enrichment(
         ))
     output = []
     for local in series_rows:
+        # Reviewed catalog membership takes precedence over older provider lists.
+        if local.get('curated_order'):
+            output.append(local)
+            continue
         cached = cache.get(str(local.get("author") or "").casefold().strip())
         if not cached or not cache_is_fresh(cached):
             output.append(local)

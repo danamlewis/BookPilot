@@ -1,0 +1,17 @@
+{
+  "devDependencies": {
+    "web-ext": "10.7.0"
+  },
+  "name": "bookpilot-library-actions",
+  "version": "0.1.3",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "test": "node ../tests/test_library_extension.cjs",
+    "build": "python3 ../scripts/build_library_extension.py --lint",
+    "lint": "python3 ../scripts/build_library_extension.py --lint"
+  }
+}

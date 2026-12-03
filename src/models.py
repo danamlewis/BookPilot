@@ -1,5 +1,5 @@
 """Database models for BookPilot"""
-from sqlalchemy import create_engine, Column, Integer, String, DateTime, Boolean, Float, Text, ForeignKey
+from sqlalchemy import create_engine, Column, Integer, String, DateTime, Boolean, Float, Text, ForeignKey, UniqueConstraint
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, relationship
 from datetime import datetime
@@ -41,6 +41,7 @@ class Author(Base):
     last_catalog_check = Column(DateTime)  # When we last fetched their catalog
     hidden = Column(Boolean, default=False)  # Whether author is hidden from recommendations
     hidden_at = Column(DateTime, nullable=True)  # When author was hidden
+    skip_catalog = Column(Boolean, nullable=False, default=False, server_default='0')
     created_at = Column(DateTime, default=datetime.utcnow)
     
     # Relationships
@@ -71,6 +72,20 @@ class AuthorCatalogBook(Base):
     
     # Relationships
     author = relationship("Author", back_populates="catalog_books")
+
+
+class CatalogWorkInspection(Base):
+    """Permanent discovery rejections, independent of accepted catalog books."""
+    __tablename__ = 'catalog_work_inspections'
+    __table_args__ = (UniqueConstraint('author_id', 'work_key'),)
+    id = Column(Integer, primary_key=True)
+    author_id = Column(Integer, ForeignKey('authors.id'), nullable=False, index=True)
+    work_key = Column(String, nullable=False)
+    fingerprint = Column(String, nullable=False)
+    reason = Column(String, nullable=False)
+    publication_year = Column(Integer)
+    checked_at = Column(DateTime, nullable=False)
+    retry_at = Column(DateTime, nullable=False)
 
 
 class Series(Base):
@@ -114,6 +129,90 @@ class Recommendation(Base):
     
     # Relationships
     book = relationship("Book", back_populates="recommendations")
+
+
+class ArrivalSource(Base):
+    """A public OverDrive search; never stores card numbers or credentials."""
+    __tablename__ = 'arrival_sources'
+    id = Column(Integer, primary_key=True)
+    name = Column(String, nullable=False)
+    url = Column(Text, nullable=False)
+    genre = Column(String, nullable=False)
+    format = Column(String, nullable=False)
+    english_only = Column(Boolean, default=False, nullable=False)
+    weekly = Column(Boolean, default=False, nullable=False)
+    last_checked = Column(DateTime)
+    last_attempt = Column(DateTime)
+    last_error = Column(Text)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class ArrivalItem(Base):
+    __tablename__ = 'arrival_items'
+    __table_args__ = (UniqueConstraint('source_id', 'media_id'),)
+    id = Column(Integer, primary_key=True)
+    source_id = Column(Integer, ForeignKey('arrival_sources.id'), nullable=False)
+    media_id = Column(String, nullable=False)
+    payload = Column(Text, nullable=False)
+    first_seen = Column(DateTime, default=datetime.utcnow, nullable=False)
+    last_seen = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+class LibraryActionIntent(Base):
+    __tablename__ = 'library_action_intents'
+    token = Column(String, primary_key=True)
+    work_key = Column(String, nullable=False, index=True)
+    item_id = Column(Integer, nullable=False)
+    source_id = Column(Integer, nullable=False)
+    library_name = Column(String, nullable=False)
+    action = Column(String, nullable=False)
+    payload = Column(Text, nullable=False)
+    status = Column(String, nullable=False)
+    created_at = Column(DateTime, nullable=False)
+
+
+class LibraryActivity(Base):
+    """Local tracking of a library handoff; confirmation is explicitly separate."""
+    __tablename__ = 'library_activity'
+    __table_args__ = (UniqueConstraint('title_key', 'author_key', 'format'),)
+    id = Column(Integer, primary_key=True)
+    title_key = Column(String, nullable=False)
+    author_key = Column(String, nullable=False)
+    format = Column(String, nullable=False)
+    action = Column(String, nullable=False)
+    status = Column(String, nullable=False, default='requested')
+    library_name = Column(String, nullable=False)
+    source_id = Column(Integer)
+    payload = Column(Text, nullable=False)
+    previously_saved = Column(Boolean, nullable=False, default=False)
+    requested_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    confirmed_at = Column(DateTime)
+
+
+class LibraryLookupCheck(Base):
+    """Persistent catalog lookup result, separate from Save/Pass decisions."""
+    __tablename__ = 'library_lookup_checks'
+    __table_args__ = (UniqueConstraint('title_key', 'author_key', 'format'),)
+    id = Column(Integer, primary_key=True)
+    title_key = Column(String, nullable=False)
+    author_key = Column(String, nullable=False)
+    format = Column(String, nullable=False)
+    library_hosts = Column(Text, nullable=False)
+    status = Column(String, nullable=False)
+    checked_at = Column(DateTime, nullable=False)
+
+
+class LibraryAvailability(Base):
+    """The most recent catalog observation for a work, format, and library."""
+    __tablename__ = 'library_availability'
+    title_key = Column(String, primary_key=True)
+    author_key = Column(String, primary_key=True)
+    format = Column(String, primary_key=True)
+    host = Column(String, primary_key=True)
+    status = Column(String, nullable=False)
+    checked_at = Column(DateTime)
+    holds_count = Column(Integer)
+    item_id = Column(Integer)
 
 
 class SystemMetadata(Base):
@@ -169,6 +268,14 @@ def migrate_database(engine):
         # Check if authors table exists and add hidden column if needed
         if 'authors' in inspector.get_table_names():
             author_columns = [col['name'] for col in inspector.get_columns('authors')]
+            if 'skip_catalog' not in author_columns:
+                try:
+                    with sqlite3.connect(db_path, timeout=30.0) as conn:
+                        conn.execute("ALTER TABLE authors ADD COLUMN skip_catalog BOOLEAN NOT NULL DEFAULT 0")
+                    print("✓ Added skip_catalog column to authors table")
+                except sqlite3.OperationalError as e:
+                    if 'duplicate column' not in str(e).lower():
+                        raise
             if 'hidden' not in author_columns:
                 try:
                     conn = sqlite3.connect(db_path, timeout=30.0)

@@ -7,6 +7,8 @@ from .models import Book, Author, AuthorCatalogBook, Recommendation
 from .history_crosscheck import get_non_english_title_keys, get_read_title_keys, normalize_work_title
 from .preference_scoring import build_preference_profile, score_catalog_item
 from .ingest import normalize_author_name
+from .audience_preferences import excluded_catalog_ids
+from .ebook_feedback import apply_ebook_feedback, build_ebook_feedback
 
 
 # Common non-fiction categories
@@ -157,6 +159,7 @@ def recommend_audiobooks(db_session: Session) -> List[Dict]:
         if feedback.non_english:
             non_english[key].add(title_key)
 
+    audience_excluded = excluded_catalog_ids(db_session)
     catalog_by_author = defaultdict(list)
     if selected:
         catalog_rows = db_session.query(AuthorCatalogBook).filter(
@@ -164,7 +167,8 @@ def recommend_audiobooks(db_session: Session) -> List[Dict]:
             AuthorCatalogBook.is_read.is_(False),
         ).all()
         for catalog_book in catalog_rows:
-            catalog_by_author[catalog_book.author_id].append(catalog_book)
+            if catalog_book.id not in audience_excluded:
+                catalog_by_author[catalog_book.author_id].append(catalog_book)
 
     from src.deduplication.language_detection import is_english_title
     recommendations = []
@@ -209,20 +213,23 @@ def recommend_audiobooks(db_session: Session) -> List[Dict]:
     return recommendations
 
 
-def recommend_new_books(db_session: Session, category: str = None) -> List[Dict]:
+def recommend_new_books(db_session: Session, category: str = None, author: str = None) -> List[Dict]:
     """
     Generate new book recommendations based on reading history
     
     Args:
         category: Optional genre/category filter
+        author: Optional exact author scope for on-demand research
     
     Returns:
         List of recommendations grouped by category
     """
+    requested_author = author
     # Get all books you've read
     your_books = db_session.query(Book).all()
     your_authors = {b.author for b in your_books if b.author}
     preference_profile = build_preference_profile(db_session)
+    feedback_profile = build_ebook_feedback(db_session)
 
     # Load the supporting rows once. The previous implementation issued
     # multiple queries per author (author lookup, history, suppressions, read
@@ -277,6 +284,7 @@ def recommend_new_books(db_session: Session, category: str = None) -> List[Dict]
         if feedback.non_english:
             non_english_titles[key].add(title_key)
 
+    audience_excluded = excluded_catalog_ids(db_session)
     catalog_by_author_id = defaultdict(list)
     if selected_authors:
         catalog_rows = db_session.query(AuthorCatalogBook).filter(
@@ -284,12 +292,15 @@ def recommend_new_books(db_session: Session, category: str = None) -> List[Dict]
             AuthorCatalogBook.is_read.is_(False),
         ).all()
         for catalog_book in catalog_rows:
-            catalog_by_author_id[catalog_book.author_id].append(catalog_book)
+            if catalog_book.id not in audience_excluded:
+                catalog_by_author_id[catalog_book.author_id].append(catalog_book)
 
     recommendations = []
 
     # 1. Same author recommendations (ebooks you haven't read)
     for author_id, author in selected_authors.items():
+        if requested_author and author.name.casefold().strip() != requested_author.casefold().strip():
+            continue
         author_name = source_name_by_author_id[author_id]
         # Count books by this author (from Libby CSV + already_read recommendations)
         books_by_author_count = (
@@ -328,6 +339,11 @@ def recommend_new_books(db_session: Session, category: str = None) -> List[Dict]
                     continue
 
                 personal_fit = score_catalog_item(preference_profile, catalog_book, books_by_author_count)
+                personal_fit = apply_ebook_feedback(feedback_profile, {
+                    'title': catalog_book.title, 'author': author.name,
+                    'description': catalog_book.description or '',
+                    'categories': rec_categories, 'series': catalog_book.series_name or '',
+                }, personal_fit)
                 
                 recommendations.append({
                     'catalog_book_id': catalog_book.id,

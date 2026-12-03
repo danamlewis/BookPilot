@@ -41,8 +41,8 @@ def organization_author_reason(author_name: str, publishers: Iterable[str]) -> O
 
     Publisher evidence is deliberately strict: the publisher must carry a legal
     entity suffix and reduce to the same canonical words as the author credit.
-    This catches Libby rows such as author ``Innovative Language Learning`` and
-    publisher ``Innovative Language Learning, LLC`` without excluding ordinary
+    This catches Libby rows such as author ``Example Language Learning`` and
+    publisher ``Example Language Learning, LLC`` without excluding ordinary
     self-published authors merely because their names appear in both fields.
     """
     name_reason = organization_name_reason(author_name)

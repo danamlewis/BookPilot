@@ -156,17 +156,17 @@ class SeriesReconciliationTests(unittest.TestCase):
 
     def test_ignored_series_matching_includes_local_packaging_variants(self):
         matches = match_series_recommendations(
-            {"books": [{"title": "Go for the Glory"}]},
+            {"books": [{"title": "The Lantern Relay"}]},
             [
-                ReviewCandidate("Example Author", "Go for the Glory", {"audiobook"}, None),
-                ReviewCandidate("Example Author", "Go for the Glory (Golden Filly)", {"ebook"}, None),
+                ReviewCandidate("Example Author", "The Lantern Relay", {"audiobook"}, None),
+                ReviewCandidate("Example Author", "The Lantern Relay (Bracken Quay)", {"ebook"}, None),
                 ReviewCandidate("Example Author", "A Different Book", {"ebook"}, None),
             ],
             "Example Author",
         )
         self.assertEqual(
             [row["title"] for row in matches],
-            ["Go for the Glory", "Go for the Glory (Golden Filly)"],
+            ["The Lantern Relay", "The Lantern Relay (Bracken Quay)"],
         )
 
     def test_batches_continue_without_repeating_processed_authors(self):

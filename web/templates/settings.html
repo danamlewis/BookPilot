@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Settings · BookPilot</title>
+<style>
+:root{--purple:#6d3fd1;--ink:#221d2b;--muted:#6b6474;--border:#e7e3ec}*{box-sizing:border-box}body{margin:0;background:#f8f6fb;color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}header{background:#49306b;color:white;padding:24px max(22px,calc((100vw - 1120px)/2)) 0}h1{margin:0;font-size:30px}nav{display:flex;gap:24px;overflow:auto;white-space:nowrap;margin-top:18px}nav a{padding:13px 0;text-decoration:none;color:#e9dff7}nav a[aria-current]{border-bottom:3px solid #c0a3ff;color:white;font-weight:650}main{max-width:1164px;margin:28px auto;padding:0 22px 60px}h2{margin:0;font-size:28px}.muted{color:var(--muted);font-size:14px}.toolbar{display:flex;gap:14px;flex-wrap:wrap;margin:24px 0 16px;align-items:end}label{font-size:13px;font-weight:650;display:block}input[type=search],select{display:block;border:1px solid #d4cbdc;border-radius:9px;background:white;font:inherit;padding:10px;margin-top:5px;max-width:100%}.search{flex:1;min-width:200px}.search input{width:100%}.table-wrap{background:white;border:1px solid var(--border);border-radius:14px;overflow:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--border)}th{font-size:13px;color:var(--muted);background:#f3effb}td:nth-child(2){font-variant-numeric:tabular-nums}.check-label{display:flex;align-items:center;gap:9px;white-space:nowrap;font-weight:400;font-size:14px;cursor:pointer}.check-label input{width:19px;height:19px;accent-color:var(--purple)}input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--purple);outline-offset:3px}.tag{display:inline-block;background:#f3effb;border-radius:20px;font-size:12px;color:#49306b;padding:2px 9px;margin-left:8px}.error{color:#a1384a}.empty{text-align:center;padding:30px}#status{min-height:22px}@media(max-width:600px){.checked-date{display:none}th,td{padding:12px 10px}.check-label{font-size:13px}nav{gap:18px}}
+main>h1{margin-bottom:18px;color:var(--purple-deep)}.rule-panel{margin:0 0 32px;padding:20px;background:white;border:1px solid var(--border);border-radius:14px}textarea{display:block;width:100%;max-width:640px;min-height:150px;border:1px solid #d4cbdc;border-radius:9px;padding:10px;font:inherit;margin:8px 0 14px}button{font:inherit;background:var(--purple);color:white;border:0;border-radius:9px;padding:10px 16px;cursor:pointer}button:disabled{opacity:.55;cursor:wait}button:focus-visible,textarea:focus-visible{outline:2px solid var(--purple);outline-offset:3px}</style><link rel="stylesheet" href="/static/site-header.css"></head><body>
+{% set active_page = 'settings' %}{% include '_site_header.html' %}
+<main><h1>Settings</h1><section class="rule-panel" aria-labelledby="holdEmailTitle"><h2 id="holdEmailTitle">Hold notification email</h2>
+<form id="holdEmailForm"><label for="holdEmail">Email address</label><input id="holdEmail" type="email" autocomplete="email" maxlength="254" disabled>
+<p class="muted">Stored only in your local BookPilot database. Your installed Firefox extension uses the address saved in each library account. If a library asks for an email, copy this address into that account’s hold notification settings, then retry the hold. Saving here does not change your library accounts.</p>
+<button id="saveHoldEmail" disabled>Save email</button> <button type="button" id="copyHoldEmail" disabled>Copy email</button><p id="holdEmailStatus" class="muted" role="status"></p>
+<p><a href="/library-arrivals">Return to Library arrivals</a></p></form></section><section class="rule-panel" aria-labelledby="libraryRulesTitle"><h2 id="libraryRulesTitle">Excluded Library tags</h2>
+<form id="tagRulesForm"><label for="excludedTags">Tags to exclude, one per line</label><textarea id="excludedTags" disabled aria-describedby="tagRulesHelp"></textarea>
+<p class="muted" id="tagRulesHelp">Books with any listed tag go to Excluded in Library arrivals. Tag matching ignores capitalization and extra spaces. These rules apply to existing and future arrivals and do not count as Passes. Tracked borrows and holds stay in Library activity. Remove a tag to stop excluding it.</p>
+<button id="saveTagRules" type="submit" disabled>Save tag rules</button><p class="muted" id="tagRulesStatus" role="status" aria-live="polite">Loading tag rules…</p></form></section><section class="rule-panel"><h2>Excluded recommendation audiences</h2>
+<form id="audienceForm"><fieldset disabled id="audienceChoices"><legend>Hide these audiences in More from My Authors</legend>
+{% for value, label in [('juvenile','Children'),('young_adult','Young adult'),('adult','Adult')] %}
+<label class="check-label"><input type="checkbox" name="audience" value="{{ value }}">{{ label }}</label>
+{% endfor %}</fieldset><p class="muted">Clear a checkbox to include that audience again. Individual book and series decisions are kept.</p>
+<button id="saveAudiences" disabled>Save audiences</button><p id="audienceStatus" role="status"></p></form></section>
+<h2>Catalog checks</h2><p class="muted">Choose authors to skip in catalog pulls. Their existing books and reading history stay available.</p>
+<div class="toolbar"><label class="search">Find an author<input id="search" type="search" placeholder="Search authors"></label><label>Show<select id="filter"><option value="all">All authors</option><option value="enabled">Checked authors</option><option value="skipped">Skipped authors</option></select></label><label>Sort<select id="sort"><option value="works">Most works first</option><option value="name">Author name</option></select></label></div>
+<p class="muted" id="count" role="status">Loading authors…</p><p class="muted" id="status" role="status" aria-live="polite"></p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Author</th><th scope="col">Works</th><th class="checked-date" scope="col">Last checked</th><th scope="col">Catalog pulls</th></tr></thead><tbody id="authors"></tbody></table></div>
+<p class="muted">Work counts group cached titles across editions. Changes apply before an author’s next fetch; a fetch already in progress finishes.</p>
+</main><script>
+const $=id=>document.getElementById(id);
+const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let authors=[];
+function holdEmailStatus(text,error=false){$('holdEmailStatus').textContent=text;$('holdEmailStatus').classList.toggle('error',error);}
+async function loadHoldEmail(){
+ try{const data=await api('/api/settings/hold-email');$('holdEmail').value=data.email;$('holdEmail').disabled=false;$('saveHoldEmail').disabled=false;$('copyHoldEmail').disabled=false;}
+ catch(error){holdEmailStatus(error.message,true);}
+}
+$('holdEmailForm').onsubmit=async event=>{
+ event.preventDefault();$('saveHoldEmail').disabled=true;
+ try{await api('/api/settings/hold-email',{method:'POST',body:JSON.stringify({email:$('holdEmail').value})});holdEmailStatus('Email saved locally.');}
+ catch(error){holdEmailStatus(error.message,true);}
+ finally{$('saveHoldEmail').disabled=false;}
+};
+$('copyHoldEmail').onclick=async()=>{try{await navigator.clipboard.writeText($('holdEmail').value);holdEmailStatus('Email copied. Paste it into your library’s hold notification settings.');}catch{holdEmailStatus('Select the email address and copy it manually.',true);}};
+loadHoldEmail();
+async function api(url,options={}){const r=await fetch(url,{headers:{'Content-Type':'application/json'},...options});const data=await r.json();if(!r.ok)throw new Error(data.error||'Could not save settings.');return data;}
+async function loadAudiences() {
+    try {
+        const data = await api('/api/settings/audiences');
+        for (const box of document.querySelectorAll('[name=audience]')) {
+            box.checked = data.audiences.includes(box.value);
+        }
+        $('audienceChoices').disabled = false;
+        $('saveAudiences').disabled = false;
+    } catch (error) {
+        $('audienceStatus').textContent = error.message;
+    }
+}
+$('audienceForm').onsubmit = async event => {
+    event.preventDefault();
+    const audiences = new FormData(event.target).getAll('audience');
+    $('saveAudiences').disabled = true;
+    try {
+        await api('/api/settings/audiences', {method:'POST', body:JSON.stringify({audiences})});
+        $('audienceStatus').textContent = 'Audience choices saved.';
+    } catch (error) {
+        $('audienceStatus').textContent = error.message;
+    } finally {
+        $('saveAudiences').disabled = false;
+    }
+};
+loadAudiences();
+function render(){
+ const query=$('search').value.toLocaleLowerCase().trim();
+ const rows=authors.filter(a=>a.name.toLocaleLowerCase().includes(query)&&($('filter').value==='all'||($('filter').value==='skipped')===!!(a.skip_catalog||a.hidden)));
+ rows.sort((a,b)=>$('sort').value==='works'?b.works-a.works||a.name.localeCompare(b.name):a.name.localeCompare(b.name));
+ const skipped=authors.filter(a=>a.skip_catalog||a.hidden).length;
+ $('count').textContent=`${rows.length} of ${authors.length} authors · ${skipped} skipped`;
+ $('authors').innerHTML=rows.length?rows.map(a=>`<tr><td><strong>${escapeHtml(a.name)}</strong>${a.hidden?'<span class="tag">Hidden</span>':a.skip_catalog?'<span class="tag">Skipped</span>':''}</td><td title="${a.entries} cached catalog entries">${a.works}</td><td class="checked-date muted">${a.last_checked?new Date(a.last_checked).toLocaleDateString():'Never'}</td><td><label class="check-label"><input type="checkbox" data-author="${a.id}" aria-label="Don't check ${escapeHtml(a.name)}" ${a.skip_catalog||a.hidden?'checked':''} ${a.hidden?'disabled':''}>${a.hidden?'Skipped while hidden':"Don’t check"}</label></td></tr>`).join(''):'<tr><td colspan="4" class="empty">No matching authors.</td></tr>';
+}
+$('authors').onchange=async event=>{
+ const checkbox=event.target.closest('[data-author]');if(!checkbox)return;
+ const author=authors.find(a=>a.id===Number(checkbox.dataset.author));const skip=checkbox.checked;
+ checkbox.disabled=true;$('status').classList.remove('error');$('status').textContent=`Saving ${author.name}…`;
+ try{await api(`/api/settings/authors/${author.id}`,{method:'POST',body:JSON.stringify({skip_catalog:skip})});author.skip_catalog=skip;render();$('status').textContent=skip?`${author.name} will be skipped in catalog pulls.`:`Catalog checks enabled for ${author.name}.`;}
+ catch(error){checkbox.checked=author.skip_catalog;checkbox.disabled=false;$('status').textContent=error.message;$('status').classList.add('error');}
+};
+$('search').oninput=render;$('filter').onchange=render;$('sort').onchange=render;
+function tagRuleStatus(text,error=false){$('tagRulesStatus').textContent=text;$('tagRulesStatus').classList.toggle('error',error);}
+api('/api/settings/library-tags').then(data=>{
+ $('excludedTags').value=data.tags.join('\n');$('excludedTags').disabled=false;$('saveTagRules').disabled=false;tagRuleStatus('');
+}).catch(error=>tagRuleStatus(error.message,true));
+$('tagRulesForm').onsubmit=async event=>{
+ event.preventDefault();$('saveTagRules').disabled=true;tagRuleStatus('Saving…');
+ try{
+  const tags=$('excludedTags').value.split(/\r?\n/).map(tag=>tag.trim()).filter(Boolean);
+  const data=await api('/api/settings/library-tags',{method:'POST',body:JSON.stringify({tags})});
+  $('excludedTags').value=data.tags.join('\n');tagRuleStatus('Tag rules saved. Refresh Library arrivals to apply them.');
+ }catch(error){tagRuleStatus(error.message,true);}
+ finally{$('saveTagRules').disabled=false;}
+};
+api('/api/settings/authors').then(data=>{authors=data.authors;render();}).catch(error=>{$('count').textContent='Could not load authors.';$('status').textContent=error.message;$('status').classList.add('error');});
+</script><script src="/static/site-header.js"></script></body></html>

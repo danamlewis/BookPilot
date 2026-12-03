@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Library arrivals · BookPilot</title>
+<style>
+:root{--purple:#6d3fd1;--ink:#221d2b;--muted:#6b6474;--border:#e7e3ec;--tint:#f3effb}*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#fbfaff,#f6f5fa 350px);font:16px/1.55 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink)}a{color:var(--purple)}button,input,select{font:inherit}button,a,input,select,summary{outline-offset:4px}button{cursor:pointer;border:1px solid var(--border);border-radius:10px;padding:9px 15px;background:white;color:var(--ink)}button:hover{border-color:var(--purple)}button:disabled{opacity:.55;cursor:wait}.primary{background:var(--purple);color:white;border-color:var(--purple)}header{background:#49306b;color:white;padding:26px max(22px,calc((100vw - 1120px)/2)) 0}header h1{margin:0;font-size:30px;letter-spacing:-1px}header p{margin:4px 0 20px;color:#ded4ef}nav{display:flex;gap:25px;overflow:auto;white-space:nowrap;border-top:1px solid #ffffff26}nav a{color:#e9dff7;text-decoration:none;padding:13px 0}nav a[aria-current]{color:white;border-bottom:3px solid #c0a3ff;font-weight:650}main{max-width:1164px;margin:28px auto;padding:0 22px 60px}.intro{display:flex;align-items:center;justify-content:space-between;gap:18px}.intro h1{font-size:28px;letter-spacing:-.6px;margin:2px 0 4px}.intro p{color:var(--muted);margin:0}.panel{border:1px solid var(--border);border-radius:16px;background:#fffefd;padding:20px;margin-top:22px;box-shadow:0 5px 18px #37275d08}summary{cursor:pointer;font-weight:650}summary small{font-weight:400;color:var(--muted)}.searches{display:grid;gap:10px;margin:18px 0}.source{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--tint);border-radius:10px;padding:13px 15px}.source strong{display:block}.meta{font-size:13px;color:var(--muted)}.source-actions{display:flex;gap:7px;flex-wrap:wrap}.source-actions button{font-size:13px;padding:6px 10px}.error{color:#a1384a}.form-grid{display:grid;grid-template-columns:1fr 1.8fr 1fr 1fr;gap:14px}label{display:block;font-size:13px;font-weight:650}input[type=text],input[type=url],select{width:100%;padding:10px;border:1px solid #d4cbdc;background:white;border-radius:9px;color:var(--ink);margin-top:5px;min-width:0}.options{display:flex;gap:20px;flex-wrap:wrap;margin:14px 0}.options label{font-weight:400}.hint{color:var(--muted);font-size:13px;margin:12px 0}.status{border-radius:12px;background:var(--tint);padding:13px 16px;margin-top:20px}.status.error{background:#fff0f2}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:25px 0 15px}.toolbar select{width:auto;margin:0;font-size:14px}.filters{display:flex;flex-wrap:wrap;gap:6px;flex:1}.filters button{font-size:14px;padding:8px 12px}.filters button.active{background:#49306b;color:white;border-color:#49306b}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.card{border:1px solid var(--border);border-radius:16px;background:#fffefd;overflow:hidden;box-shadow:0 7px 22px #37275d08}.cover-stage{background:linear-gradient(135deg,#ece6f7,#f5f1e9);height:245px;display:flex;align-items:center;justify-content:center;padding:16px;position:relative}.cover-actions{padding:8px 17px 0}.cover-actions button{font-size:13px;padding:7px 12px}.cover-actions+.card-body{padding-top:10px}.cover-stage img{height:100%;max-width:90%;object-fit:contain;filter:drop-shadow(0 7px 8px #23133224)}.cover-placeholder{color:var(--muted);padding:20px;text-align:center}.badge{position:absolute;left:12px;top:12px;background:white;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:750;color:#49306b;box-shadow:0 2px 8px #0000000e}.card-body{padding:17px}.card h3{font-size:19px;line-height:1.25;margin:0 0 5px;letter-spacing:-.25px}.author{color:var(--muted);font-size:14px}.reason{margin:12px 0;background:var(--tint);border-radius:9px;padding:9px 11px;font-size:13px;color:#4d2d96}.similar{font-size:12px;color:var(--muted);margin:0 0 12px}.description{font-size:14px;margin:9px 0;white-space:pre-line}details.description-details summary{font-size:13px;color:var(--purple)}.library{border-top:1px solid var(--border);padding:9px 0 4px;font-size:13px;display:flex;justify-content:space-between;gap:8px}.library a{text-decoration:none}.library-action{text-align:right;flex-shrink:0}.library-action form{margin:5px 0 0}.library-action button{font-size:13px;padding:7px 11px}.available{color:#287f72;font-size:12px}.wait{color:#8d622d;font-size:12px}.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:13px}.actions button{font-size:13px;padding:7px 10px}.empty{text-align:center;padding:40px 18px;background:#fffefd;border:1px dashed #d4cbdc;border-radius:16px;color:var(--muted)}.empty h3{color:var(--ink);margin:0 0 8px}#more{display:block;margin:24px auto}#cancelEdit{margin-left:6px}#formMessage{margin:8px 0;font-size:14px}#viewDescription{color:var(--muted);font-size:14px;margin-bottom:16px}@media(max-width:950px){.form-grid{grid-template-columns:1fr 1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.grid,.form-grid{grid-template-columns:1fr}.intro{align-items:flex-start;flex-direction:column}.source{align-items:flex-start;flex-direction:column}header h1{font-size:27px}nav{gap:18px}.panel{padding:15px}.cover-stage{height:260px}.toolbar{align-items:stretch}.toolbar select{max-width:100%}}[hidden]{display:none!important}
+#actionError{position:sticky;top:8px;z-index:10;box-shadow:0 4px 18px #221d2b22}#actionError button{padding:3px 9px;font-size:13px}
+.arrival-controls{margin:22px 0 16px;padding:16px;border:1px solid var(--border);border-radius:14px;background:#fffefd;box-shadow:0 5px 18px #37275d08}
+.arrival-controls .filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.arrival-controls .filters button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:10px 12px;text-align:left;line-height:1.3}
+.view-count{display:inline-flex;justify-content:center;align-items:center;min-width:28px;min-height:24px;padding:2px 7px;border-radius:6px;background:#f0edf5;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;flex-shrink:0}
+.filters button.active .view-count{background:#ffffff24;color:white}
+.filter-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1.3fr);gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);align-items:end}
+.filter-row label{min-width:0;color:var(--muted);font-size:12px}
+.filter-row select,.filter-row input[type=date]{display:block;width:100%;min-width:0;min-height:44px;padding:9px 11px;margin-top:5px;border:1px solid #d4cbdc;border-radius:9px;background:white;color:var(--ink);font:inherit;font-size:14px;font-weight:400}
+.replay-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:14px;border-top:1px solid var(--border);margin-top:14px}
+.actions button{min-height:40px;padding:8px 10px;line-height:1.3}
+.actions button:first-child:nth-last-child(3),.actions button:only-child{grid-column:1/-1}
+.library-action button{min-height:40px}.library-action{max-width:66%}.library-action-buttons{display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap}.library-request-status{font-size:13px;margin:3px 0 9px}
+@media(max-width:760px){.arrival-controls .filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-row{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-row:not(.replay-filters)>label:first-child{grid-column:1/-1}}
+@media(max-width:400px){.arrival-controls{padding:12px}.arrival-controls .filters button{padding:9px;gap:5px;font-size:13px}.view-count{min-width:24px;padding:2px 5px}}
+</style>
+<link rel="stylesheet" href="/static/site-header.css"></head>
+<body>
+{% set active_page = 'arrivals' %}{% include '_site_header.html' %}
+<main>
+<div class="intro"><div><h1>Library Arrivals</h1></div><button class="primary" id="checkAll">Check all libraries</button></div>
+<details class="panel" id="settings"><summary>Your library searches <small id="sourceCount"></small></summary><div id="searches" class="searches"></div>
+<form id="sourceForm"><input type="hidden" id="sourceId"><div class="form-grid">
+<label>Library name<input id="libraryName" type="text" placeholder="Example Public Library" maxlength="100" required></label>
+<label>OverDrive library or search URL<input id="libraryUrl" type="url" placeholder="https://examplelibrary.overdrive.com" required></label>
+<label>Book type / genre<select id="genre" required><option value="" {% if not defaults.genre %}selected{% endif %} disabled>Choose a genre</option>{% for genre in genres %}<option{% if genre == defaults.genre %} selected{% endif %}>{{ genre }}</option>{% endfor %}<option value="From URL">Use filters from URL</option></select></label>
+<label>Format<select id="format"><option value="audiobook">Audiobooks only</option><option value="ebook">Ebooks only</option></select></label>
+</div><div class="options"><label><input id="englishOnly" type="checkbox"{% if defaults.english_only %} checked{% endif %}> English only</label><label><input id="weekly" type="checkbox" checked> Check weekly while BookPilot is running</label></div>
+<p class="hint">Add a search for each library card’s OverDrive site. Use a library homepage with a genre above, or paste a filtered search URL and choose “Use filters from URL” for other genres. Card numbers and sign-in details aren’t needed.</p>
+<button class="primary" type="submit" id="saveSource">Add search</button><button type="button" id="cancelEdit" hidden>Cancel edit</button><p id="formMessage" role="status"></p></form></details>
+<div class="status" id="status" role="status" aria-live="polite" hidden></div>
+<div id="actionError" class="status error" role="alert" hidden><span id="actionErrorText"></span> <a id="actionEmailLink" href="/settings#holdEmailTitle" hidden>Hold notification settings</a> <a id="actionActivityLink" href="/library-arrivals#library" hidden>Library activity</a> <button type="button" id="dismissActionError">Dismiss</button></div>
+<section class="arrival-controls" aria-label="Arrival controls"><div class="filters" role="group" aria-label="Arrival views"><button data-view="shortlist" class="active" aria-pressed="true">Shortlist</button><button data-view="today" aria-pressed="false">Today’s pulls</button><button data-view="unreviewed" aria-pressed="false">Unreviewed</button><button data-view="familiar" aria-pressed="false">Familiar authors</button><button data-view="other" aria-pressed="false">Other arrivals</button><button data-view="saved" aria-pressed="false">Saved / to look up</button><button data-view="library" aria-pressed="false">Library activity</button><button data-view="excluded" aria-pressed="false">Excluded</button></div><div class="filter-row"><label for="libraryFilter">Library<select id="libraryFilter" aria-label="Filter by library"><option value="">All libraries</option></select></label><label for="formatFilter">Format<select id="formatFilter" aria-label="Filter by book format"><option value="">Both formats</option><option value="audiobook">Audiobooks</option><option value="ebook">Ebooks</option></select></label><label for="sort">Sort<select id="sort" aria-label="Sort arrivals"><option value="match">Best match first</option><option value="experimental">Experimental ranking</option><option value="baseline">Reading-history ranking</option><option value="new">Newest discovered first</option></select></label></div>
+<div id="pullControls" class="filter-row replay-filters" hidden><label>Discovery date<input id="pullDate" type="date"></label><label>Current status<select id="pullStatus" aria-label="Current status"><option value="">All statuses</option><option value="unreviewed">Awaiting review</option><option value="shortlist">Currently shortlisted</option><option value="pass">Passed</option><option value="save">Saved</option><option value="library">Library activity</option><option value="excluded">Excluded</option></select></label></div></section>
+<p class="meta"><span id="libraryBridgeStatus" role="status"></span> <a href="/library-arrivals/extension">Extension setup</a></p><p id="viewDescription"></p><div class="grid" id="cards" aria-live="polite"></div><button id="more" hidden>Show 50 more arrivals</button>
+</main>
+<script src="/static/library-actions.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let state = {sources:[],items:[],counts:{}}, view='shortlist', limit=50, polling=false, lastJobId=null;
+const expandedDescriptions = new Set();
+const pendingDecisions = new Set();
+const libraryFeedback = new Map();
+const displaySession=typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():'';
+let displaySequence=0;
+let decisionRevision=0, decisionRefreshTimer;
+let pendingLibraryActions=0;
+function scheduleDecisionRefresh(){
+ clearTimeout(decisionRefreshTimer);
+ decisionRefreshTimer=setTimeout(()=>{
+  if(pendingDecisions.size)return;
+  load().catch(error=>message(error.message,true));
+ },1200);
+}
+async function reviewArrival(id,action){
+ id=String(id);
+ if(pendingDecisions.has(id))return;
+ const item=state.items.find(i=>String(i.id)===id);
+ if(!item)return;
+ const related=state.items.filter(i=>i.title===item.title&&i.author===item.author
+  &&(action!=='save'||i.format===item.format));
+ if(related.some(i=>pendingDecisions.has(String(i.id))))return;
+ const snapshots=related.map(i=>[i,{bucket:i.bucket,baseline_bucket:i.baseline_bucket,
+  experimental_bucket:i.experimental_bucket,reason:i.reason,awaiting_review:i.awaiting_review}]);
+ const lockedIds=related.map(i=>String(i.id));
+ lockedIds.forEach(key=>pendingDecisions.add(key));
+ decisionRevision++;clearTimeout(decisionRefreshTimer);
+ try{
+  if(action!=='undo'){
+   const bucket=action==='save'?'saved':'excluded';
+   related.forEach(i=>Object.assign(i,{awaiting_review:false,bucket,baseline_bucket:bucket,experimental_bucket:bucket,
+    reason:action==='save'?'Saved to BookPilot To Read':action==='pass'?'Previously passed in BookPilot':'Marked read in BookPilot'}));
+  }
+  // Show the decision immediately; persistence must not delay the next book.
+  renderCards();
+  await api(`/api/arrivals/items/${id}/decision`,{method:'POST',body:JSON.stringify({action})});
+ }catch(error){
+  snapshots.forEach(([i,previous])=>Object.assign(i,previous));
+  renderCards();
+  actionError(`Could not ${action} “${item.title}”. ${error.message}`);
+ }finally{
+  lockedIds.forEach(key=>pendingDecisions.delete(key));decisionRevision++;
+  document.querySelectorAll('#cards [data-action]').forEach(b=>{b.disabled=pendingDecisions.has(b.dataset.item);});
+  scheduleDecisionRefresh();
+ }
+}
+
+async function api(url, options={}) {const response=await fetch(url,{headers:{'Content-Type':'application/json'},...options});const data=await response.json();if(!response.ok)throw new Error(data.error || 'Request failed.');return data;}
+function availabilityLabel(library) {
+ if(library.available)return 'Available';
+ if(!library.holdable)return 'See library';
+ const count=library.holds_count;
+ return Number.isInteger(count)&&count>=0 ? `Wait list · ${count.toLocaleString()} ${count===1?'hold':'holds'}` : 'Wait list · length unavailable';
+}
+function date(value) {return value ? new Date(value).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : 'Not checked yet';}
+function actionError(text,email=false,activity=false){
+ $('actionError').hidden=false;
+ $('actionErrorText').textContent=text;
+ $('actionEmailLink').hidden=!email;
+ $('actionActivityLink').hidden=!activity;
+}
+function unreviewed(i){
+ if(typeof i.awaiting_review==='boolean')return i.awaiting_review && !['saved','library'].includes(i.bucket);
+ return !i.library_activity && (['familiar','review','other'].includes(i.bucket)
+  || (i.bucket==='excluded' && /tag excluded by your browsing preference$/.test(i.reason||'')));
+}
+function localDay(value){
+ const d=new Date(value);if(Number.isNaN(d.getTime()))return '';
+ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function inPullDate(i){
+ const day=$('pullDate').value||localDay(new Date());
+ return (i.libraries||[]).some(l=>localDay(l.first_seen||i.first_seen)===day);
+}
+function pullStatusMatches(i){
+ const status=$('pullStatus').value;
+ return !status|| (status==='unreviewed'?unreviewed(i):status==='shortlist'?['familiar','review'].includes(bucketFor(i)):
+  ['pass','save'].includes(status)?i.review_decision===status:bucketFor(i)===status);
+}
+function reviewDetails(i){
+ if(view!=='today')return '';
+ const labels={pass:'Passed',save:'Saved',read:'Read'};
+ const decision=i.review_decision;
+ return `<p class="meta">${escapeHtml(decision?labels[decision]:'No recorded review decision')}${i.reviewed_at?' · '+date(i.reviewed_at):''}</p>`;
+}
+function message(text,error=false) {$('status').hidden=false;$('status').textContent=text;$('status').classList.toggle('error',error);}
+function resetForm() {$('sourceForm').reset();$('sourceId').value='';$('saveSource').textContent='Add search';$('cancelEdit').hidden=true;$('formMessage').textContent='';}
+function renderSources() {
+ $('sourceCount').textContent=`· ${state.sources.length} saved`;
+ $('searches').innerHTML=state.sources.map(s=>`<div class="source"><div><strong>${escapeHtml(s.name)}</strong><div class="meta">${escapeHtml(s.genre)} · ${s.format==='audiobook'?'Audiobooks':'Ebooks'}${s.english_only?' · English':''} · ${s.weekly?'Weekly checks enabled':'Manual checks'}</div><div class="meta">${s.last_checked?'Last successful check: '+date(s.last_checked):'Not checked yet'}</div>${s.last_error?`<div class="meta error">${escapeHtml(s.last_error)}</div>`:''}</div><div class="source-actions"><button data-check="${s.id}">Check now</button><button data-edit="${s.id}">Edit</button><button data-remove="${s.id}">Remove</button></div></div>`).join('');
+ const selected=$('libraryFilter').value;
+ $('libraryFilter').innerHTML='<option value="">All libraries</option>'+state.sources.map(s=>`<option value="${s.id}">${escapeHtml(s.name)} · ${escapeHtml(s.genre)} · ${s.format==='audiobook'?'Audio':'Ebook'}</option>`).join('');
+ if(state.sources.some(s=>String(s.id)===selected))$('libraryFilter').value=selected;
+ $('checkAll').disabled=!state.sources.length;
+}
+function bucketFor(i){return $('sort').value==='experimental'?(i.experimental_bucket||i.bucket):$('sort').value==='baseline'?(i.baseline_bucket||i.bucket):i.bucket;}
+function titleOverlap(i){
+ const matches=[...(i.similar_books||[])];
+ if($('sort').value!=='baseline')matches.push(...(i.preference?.read_matches||[]),...(i.preference?.positive_matches||[]));
+ const unique=new Map(matches.map(b=>[(b.title+'|'+b.author).toLocaleLowerCase(),b]));
+ return unique.size?`<p class="similar">Title overlap: ${[...unique.values()].map(b=>escapeHtml(b.title)+' by '+escapeHtml(b.author)).join('; ')}</p>`:'';
+}
+function feedbackDetails(i){
+ const p=i.preference;if(!p)return '';
+ const parts=[];
+ if($('sort').value==='experimental'&&i.learned_ranking)parts.push('Combines reading-history matches with patterns in your selections and passes.');
+ if(p.series_bonus)parts.push('Another book in a series you have read or selected.');
+ if(p.pass_penalty)parts.push('Lowered by repeated similar Passes: '+p.pass_matches.map(b=>escapeHtml(b.title)+' by '+escapeHtml(b.author)).join('; '));
+ return parts.map(part=>`<p class="similar">${part}</p>`).join('');
+}
+function recordDisplay(filtered){
+ if(typeof navigator==='undefined'||!navigator.sendBeacon)return;
+ const event={session:displaySession,sequence:++displaySequence,view,sort:$('sort').value,library:$('libraryFilter').value,format:$('formatFilter').value,
+  date:$('pullDate').value,status:$('pullStatus').value,listing_revision:state.listing_revision||'',
+  visible_ids:Array.from(document.querySelectorAll('#cards [data-arrival-id]'),card=>Number(card.dataset.arrivalId)),matching_ids:filtered.map(i=>i.id)};
+ try{navigator.sendBeacon('/api/arrivals/display-event',new Blob([JSON.stringify(event)],{type:'application/json'}));}catch{}
+}
+function arrivalLibraryRow(item,library){
+ const e=escapeHtml;
+ const activity=item.library_activity;
+ const canRequest=!activity&&(library.available||library.holdable);
+ const canRecord=library.item_id&&activity?.status!=='confirmed'
+  &&(item.bucket!=='excluded'||unreviewed(item)||item.review_decision==='pass')
+  &&!(activity?.action==='hold'&&activity.source_id===library.source_id);
+ const action=library.available?'borrow':'hold';
+ const trackedHere=activity&&activity.source_id===library.source_id;
+ const note=activity?.status==='confirmed'?null:libraryFeedback.get(library.item_id);
+ return `<div class="library"><div><a href="${e(library.url)}" target="_blank" rel="noopener noreferrer">${e(library.library)} ↗</a><div class="meta">Checked ${date(library.checked_at)}</div></div><div class="library-action"><span class="${library.available?'available':'wait'}">${e(trackedHere?activity.label:availabilityLabel(library))}</span>${canRequest||canRecord?`<form class="library-action-buttons" data-book="${item.id}" method="post" action="/library-arrivals/items/${library.item_id}/library-action">${canRequest?`<button class="primary" type="submit" name="action" value="${action}" aria-label="${action==='borrow'?'Borrow':'Place a hold on'} ${e(item.title)} at ${e(library.library)}">${action==='borrow'?'Borrow':'Place a hold'}</button>`:''}${canRecord?`<button type="submit" name="action" value="on-hold" aria-label="Mark ${e(item.title)} already on hold at ${e(library.library)}">Already on hold</button>`:''}</form>`:''}</div></div><p class="library-request-status${note?.error?' error':''}" role="status" ${note?'':'hidden'}>${note?e(note.text):''}</p>`;
+}
+function selectArrivalView(next){
+ view=next;limit=50;
+ if(window.location.hash!=='#'+next)window.history.replaceState(null,'','#'+next);
+ renderCards();
+}
+function renderCards(){
+ // Capture the current state at render time, including changes made while a request was pending.
+ document.querySelectorAll('#cards details[data-description-id]').forEach(details=>{
+  if(details.open)expandedDescriptions.add(details.dataset.descriptionId);
+  else expandedDescriptions.delete(details.dataset.descriptionId);
+ });
+ const filtered=state.items.filter(i=>
+  (view==='today'?inPullDate(i)&&pullStatusMatches(i):view==='unreviewed'?unreviewed(i):view==='shortlist'?['familiar','review'].includes(bucketFor(i)):view==='other'?['review','other'].includes(bucketFor(i)):bucketFor(i)===view)
+  && (!$('libraryFilter').value||i.libraries.some(l=>String(l.source_id)===$('libraryFilter').value))
+  && (!$('formatFilter').value||i.format===$('formatFilter').value));
+ if($('sort').value==='baseline')filtered.sort((a,b)=>(b.baseline_score??b.score)-(a.baseline_score??a.score)||b.first_seen.localeCompare(a.first_seen));
+ if($('sort').value==='experimental')filtered.sort((a,b)=>(b.experimental_score??b.score)-(a.experimental_score??a.score)||b.first_seen.localeCompare(a.first_seen));
+ if($('sort').value==='new')filtered.sort((a,b)=>b.first_seen.localeCompare(a.first_seen));
+ $('pullControls').hidden=view!=='today';
+ const descriptions={today:'All books first discovered on the selected date, including passed, saved, filtered, and library activity books. Existing decisions are kept.',unreviewed:'All arrivals awaiting a decision, including books hidden by automatic filters. Filter reasons appear on each card.',shortlist:'',familiar:'Unread arrivals by authors represented in your loan history.',other:'Explore unfamiliar authors, including arrivals with too little evidence to rank confidently.',saved:'Saved books that still need a library lookup.',library:'Borrow and hold requests, with separate confirmation of successful library actions.',excluded:'Already-read books, previous passes, hidden authors, and other explicit exclusions.'};
+ $('viewDescription').textContent=`Showing ${Math.min(limit,filtered.length)} of ${filtered.length} ${filtered.length===1?'book':'books'}${descriptions[view]?' · '+descriptions[view]:''}`;
+ if(!filtered.length){$('cards').className='';$('cards').innerHTML=`<div class="empty"><h3>${!state.sources.length?'Start with your libraries':'Nothing here yet'}</h3>${!state.sources.length?'Add your first library search above, then check for arrivals.':!state.items.length?'Check your saved searches to collect recent additions.':`Try another view, library, or format. ${state.items.filter(unreviewed).length} unreviewed books remain across all libraries and formats. <button data-recover>Show all unreviewed books</button>`}</div>`;}
+ else{$('cards').className='grid';$('cards').innerHTML=filtered.slice(0,limit).map(i=>{
+ const e=escapeHtml;
+ const labels={familiar:'Familiar author',review:'Worth a look',other:'Explore',saved:'Saved',library:'Library activity',excluded:'Excluded'};
+ const canPass=!i.library_activity&&(i.bucket!=='excluded'||unreviewed(i));
+ const libs=i.libraries.filter(l=>!$('libraryFilter').value||String(l.source_id)===$('libraryFilter').value);
+ return `<article class="card" data-arrival-id="${e(i.id)}"><div class="cover-stage">${i.cover_url?`<img loading="lazy" src="${e(i.cover_url)}" alt="Cover of ${e(i.title)}">`:`<div class="cover-placeholder">${e(i.title)}<br>Cover unavailable</div>`}<span class="badge">${e(i.library_activity?.label||labels[bucketFor(i)])} · ${i.format==='audiobook'?'Audio':'Ebook'}</span></div>
+ ${canPass?`<div class="cover-actions"><button data-action="pass" data-item="${i.id}" aria-label="Pass on ${e(i.title)}">Pass</button></div>`:''}
+ <div class="card-body"><h3>${e(i.title)}</h3><div class="author">${e(i.author)}${i.series?' · '+e(i.series)+(i.series_position?' · Book '+e(i.series_position):''):''}</div>${['review','other'].includes(i.bucket)?'':`<div class="reason">${e(i.reason)}</div>`}${reviewDetails(i)}${titleOverlap(i)}${$('sort').value==='baseline'?'':feedbackDetails(i)}<details class="description-details" data-description-id="${e(i.id)}"${expandedDescriptions.has(String(i.id))?' open':''}><summary>Read description${i.full_description?'':' (preview)'}</summary><p class="description">${e(i.description||'Description unavailable. Open the library page for details.')}</p><div class="meta">${e(i.subjects.join(' · '))}</div></details>${libs.map(l=>arrivalLibraryRow(i,l)).join('')}<div class="actions">${i.library_activity?`${i.library_activity.status==='requested'?`<button class="primary" data-library-decision="confirm" data-activity="${i.library_activity.id}">${i.library_activity.action==='hold'?'Confirm on hold':'Confirm borrowed'}</button>`:''}<button data-library-decision="reset" data-activity="${i.library_activity.id}">Return to discoveries</button><button data-library-decision="read" data-activity="${i.library_activity.id}">Already read</button>`:canPass?`<button data-action="${i.bucket==='saved'?'undo':'save'}" data-item="${i.id}" class="${i.bucket==='saved'?'':'primary'}">${i.bucket==='saved'?'Unsave':'Save to To Read'}</button><button data-action="read" data-item="${i.id}">Already read</button>`:(i.review_decision==='pass'||i.reason.startsWith('Previously passed'))?`<button data-action="undo" data-item="${i.id}">Undo pass</button>`:''}</div></div></article>`;
+ }).join('');}
+ $('more').hidden=filtered.length<=limit;$('more').textContent=`Show ${Math.min(50,Math.max(0,filtered.length-limit))} more arrivals`;
+ document.querySelectorAll('#cards [data-action]').forEach(b=>{b.disabled=pendingDecisions.has(b.dataset.item);});
+ document.querySelectorAll('[data-view]').forEach(b=>{
+  const labels={today:'Today’s pulls',shortlist:'Shortlist',unreviewed:'Unreviewed',familiar:'Familiar authors',other:'Other arrivals',saved:'Saved / to look up',library:'Library activity',excluded:'Excluded'};
+  const count=state.items.filter(i=>b.dataset.view==='today'?inPullDate(i):b.dataset.view==='unreviewed'?unreviewed(i):b.dataset.view==='shortlist'?['familiar','review'].includes(bucketFor(i)):b.dataset.view==='other'?['review','other'].includes(bucketFor(i)):bucketFor(i)===b.dataset.view).length;
+  b.innerHTML=`<span>${escapeHtml(labels[b.dataset.view])}</span><span class="view-count">${count}</span>`;
+  b.classList.toggle('active',b.dataset.view===view);b.setAttribute('aria-pressed',String(b.dataset.view===view));});
+ recordDisplay(filtered);
+}
+async function load({renderWhileReading=false}={}){
+ const revision=decisionRevision;
+ const next=await api('/api/arrivals');
+ if(pendingLibraryActions)return;
+ if(pendingDecisions.size||revision!==decisionRevision){scheduleDecisionRefresh();return;}
+ state=next;renderSources();
+ // Background refreshes must not replace cards while someone is reading.
+ // Keep the new data ready for the next explicit action or view change.
+ if(renderWhileReading||!document.querySelectorAll('#cards details.description-details[open]').length)renderCards();
+ if(state.job&&['queued','running'].includes(state.job.state))poll();
+}
+function setBusy(busy){$('checkAll').disabled=busy||!state.sources.length;$('saveSource').disabled=busy;document.querySelectorAll('[data-check],[data-edit],[data-remove]').forEach(b=>b.disabled=busy);}
+async function poll(){if(polling)return;polling=true;try{while(true){const {job}=await api('/api/arrivals/job');if(!job)break;const busy=['queued','running'].includes(job.state);setBusy(busy);message(job.error||job.message,job.state==='failed');if(!busy){lastJobId=job.id;await load();setBusy(false);const warnings=(job.result?.sources||[]).filter(s=>s.description_errors).map(s=>`${s.name}: ${s.description_errors} description(s) unavailable; previews retained.`);warnings.push(...(job.result?.sources||[]).filter(s=>s.gap_warning).map(s=>s.name+': '+s.gap_warning));const failures=job.result?.errors||[];warnings.push(...failures.map(s=>s.name+': '+s.error));if(warnings.length)message(job.message+' '+warnings.join(' '),failures.length>0);break;}await new Promise(resolve=>setTimeout(resolve,1500));}}catch(error){message(error.message,true);setBusy(false);}finally{polling=false;}}
+async function check(ids){try{const result=await api('/api/arrivals/check',{method:'POST',body:JSON.stringify(ids?{source_ids:ids}:{})});message(result.job.message);poll();}catch(error){message(error.message,true);}}
+$('checkAll').onclick=()=>check();
+$('sourceForm').onsubmit=async event=>{event.preventDefault();$('formMessage').textContent='Saving…';try{const id=$('sourceId').value;const result=await api('/api/arrivals/sources',{method:'POST',body:JSON.stringify({...(id?{id:Number(id)}:{}),name:$('libraryName').value,url:$('libraryUrl').value,genre:$('genre').value,format:$('format').value,english_only:$('englishOnly').checked,weekly:$('weekly').checked})});resetForm();await load({renderWhileReading:true});message(`Search saved for ${result.source.name}. Check now to collect arrivals.${result.source.weekly?' Weekly checks will also run while BookPilot is open.':''}`);}catch(error){$('formMessage').textContent=error.message;}};
+$('libraryUrl').addEventListener('change',()=>{try{const u=new URL($('libraryUrl').value);if(u.searchParams.has('subject')||u.searchParams.has('query'))$('genre').value='From URL';}catch{}});
+$('cancelEdit').onclick=resetForm;
+$('searches').onclick=async event=>{const b=event.target.closest('button');if(!b)return;if(b.dataset.check)return check([Number(b.dataset.check)]);if(b.dataset.edit){const s=state.sources.find(s=>s.id===Number(b.dataset.edit));$('sourceId').value=s.id;$('libraryName').value=s.name;$('libraryUrl').value=s.url;$('genre').value=s.genre;$('format').value=s.format;$('englishOnly').checked=s.english_only;$('weekly').checked=s.weekly;$('saveSource').textContent='Save changes';$('cancelEdit').hidden=false;$('formMessage').textContent='Changing genre, URL, language, or format restarts this search’s arrival history. Your BookPilot review decisions are kept.';$('libraryName').focus();}if(b.dataset.remove&&confirm('Remove this library search and its collected arrivals? BookPilot Save/Pass decisions will remain.')){try{await api('/api/arrivals/sources/'+b.dataset.remove,{method:'DELETE'});resetForm();await load({renderWhileReading:true});}catch(error){message(error.message,true);}}};
+$('cards').onclick=async event=>{if(event.target.closest('[data-recover]')){$('libraryFilter').value='';$('formatFilter').value='';selectArrivalView('unreviewed');return;}const activityButton=event.target.closest('[data-library-decision]');if(activityButton){activityButton.disabled=true;try{await api('/api/arrivals/library-activity/'+activityButton.dataset.activity,{method:'POST',body:JSON.stringify({action:activityButton.dataset.libraryDecision})});await load({renderWhileReading:true});}catch(error){message(error.message,true);activityButton.disabled=false;}return;}const b=event.target.closest('[data-action]');if(!b)return;await reviewArrival(b.dataset.item,b.dataset.action);};
+$('cards').addEventListener('submit', async event=>{
+ const form=event.target.closest('form[data-book]');if(!form)return;
+ event.preventDefault();
+ const button=event.submitter || form.querySelector('button');
+ const card=form.closest('.card');
+ const row=form.closest('.library');
+ const buttons=Array.from(card.querySelectorAll('button'));
+ const note=row.nextElementSibling;
+ const itemId=Number(form.getAttribute('action')?.match(/items\/(\d+)/)?.[1]);
+ if(!itemId)return actionError('This library button needs a page refresh.');
+ const action=button.value;
+ const originalLabel=button.textContent;
+ const returnFocus=document.activeElement===button;
+ let failed=false;
+ const pendingLabel=action==='on-hold'?'Marking on hold…':action==='hold'?'Placing hold…':'Borrowing…';
+ pendingLibraryActions++;decisionRevision++;
+ buttons.forEach(b=>b.disabled=true);
+ button.textContent=pendingLabel;
+ note.hidden=false;
+ note.textContent=pendingLabel;
+ note.classList.toggle('error',false);
+ function show(result){
+  const feedback=BookPilotLibraryActions.feedback(result,action);
+  libraryFeedback.set(itemId,feedback);
+  note.textContent=feedback.text;
+  note.classList.toggle('error',feedback.error);
+  failed=feedback.error;
+  if(failed){
+   const context=[card.querySelector('h3')?.textContent,row.querySelector('a')?.textContent.trim().replace(/ ↗$/, '')].filter(Boolean).join(' at ');
+   $('status').hidden=true;
+   actionError(context?context+' · '+feedback.text:feedback.text,feedback.email,result.outcome==='uncertain'||/Library activity/i.test(feedback.text));
+  }else{
+   $('actionError').hidden=true;
+   message(feedback.text);
+  }
+ }
+ try{
+  const result=action==='on-hold'?await BookPilotLibraryActions.recordHold(itemId):await BookPilotLibraryActions.run(itemId,action);
+  show(result);
+ }catch(error){
+  show({outcome:'error',message:error.message});
+ }finally{
+  pendingLibraryActions--;decisionRevision++;
+  buttons.forEach(b=>b.disabled=false);button.textContent=originalLabel;
+ }
+ try{await load({renderWhileReading:true});}catch(error){message(error.message,true);}
+ if(failed&&returnFocus&&document.activeElement===document.body){
+  $('cards').querySelector(`form[action="/library-arrivals/items/${itemId}/library-action"] button[value="${action}"]`)?.focus({preventScroll:true});
+ }
+});
+$('actionActivityLink').onclick=event=>{event.preventDefault();selectArrivalView('library');};
+$('dismissActionError').onclick=()=>{$('actionError').hidden=true;};
+window.addEventListener('focus',()=>{load().catch(error=>message(error.message,true));});
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>selectArrivalView(b.dataset.view));
+$('pullDate').value=localDay(new Date());
+['pullDate','pullStatus','libraryFilter','formatFilter','sort'].forEach(id=>$(id).onchange=()=>{limit=50;renderCards();});$('more').onclick=()=>{limit+=50;renderCards();};
+BookPilotLibraryActions.checkConnection().then(ready=>{$('libraryBridgeStatus').textContent=ready?'Library buttons are connected to Firefox.':'To place holds here, use Firefox with the BookPilot Library Actions extension.';});
+const restoredView=window.location.hash.slice(1);
+if(Array.from(document.querySelectorAll('[data-view]')).some(button=>button.dataset.view===restoredView))view=restoredView;
+load().then(()=>{$('settings').open=!state.sources.length;}).catch(error=>message(error.message,true));
+setInterval(async()=>{if(polling||document.hidden)return;try{const {job}=await api('/api/arrivals/job');if(job&&job.id!==lastJobId)poll();}catch{}},30000);
+</script>
+<script src="/static/site-header.js"></script></body>
+</html>
