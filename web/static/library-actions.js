@@ -76,6 +76,14 @@ window.BookPilotLibraryActions = (() => {
       email
     };
   }
+  function markHoldPlaced(button) {
+    button.textContent = 'Hold placed';
+    button.disabled = true;
+    button.classList.remove('primary', 'library-primary');
+    button.classList.add('library-action-complete');
+    button.removeAttribute('aria-busy');
+    button.setAttribute('aria-label', 'Hold placed');
+  }
   async function checkConnection() { return !!(await getConnection()).ready; }
-  return {run, recordHold, feedback, checkConnection, getConnection};
+  return {run, recordHold, feedback, markHoldPlaced, checkConnection, getConnection};
 })();

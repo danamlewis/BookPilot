@@ -174,7 +174,7 @@ function arrivalLibraryRow(item,library){
  const action=library.available?'borrow':'hold';
  const trackedHere=activity&&activity.source_id===library.source_id;
  const note=activity?.status==='confirmed'?null:libraryFeedback.get(library.item_id);
- return `<div class="library"><div><a href="${e(library.url)}" target="_blank" rel="noopener noreferrer">${e(library.library)} ↗</a><div class="meta">Checked ${date(library.checked_at)}</div></div><div class="library-action"><span class="${library.available?'available':'wait'}">${e(trackedHere?activity.label:availabilityLabel(library))}</span>${canRequest||canRecord?`<form class="library-action-buttons" data-book="${item.id}" method="post" action="/library-arrivals/items/${library.item_id}/library-action">${canRequest?`<button class="primary" type="submit" name="action" value="${action}" aria-label="${action==='borrow'?'Borrow':'Place a hold on'} ${e(item.title)} at ${e(library.library)}">${action==='borrow'?'Borrow':'Place a hold'}</button>`:''}${canRecord?`<button type="submit" name="action" value="on-hold" aria-label="Mark ${e(item.title)} already on hold at ${e(library.library)}">Already on hold</button>`:''}</form>`:''}</div></div><p class="library-request-status${note?.error?' error':''}" role="status" ${note?'':'hidden'}>${note?e(note.text):''}</p>`;
+ return `<div class="library"><div><a href="${e(library.url)}" target="_blank" rel="noopener noreferrer">${e(library.library)} ↗</a><div class="meta">Checked ${date(library.checked_at)}</div></div><div class="library-action"><span class="${library.available?'available':'wait'}">${e(trackedHere?activity.label:availabilityLabel(library))}</span>${trackedHere&&activity.status==='confirmed'&&activity.action==='hold'?'<button class="library-action-complete" disabled>Hold placed</button>':''}${canRequest||canRecord?`<form class="library-action-buttons" data-book="${item.id}" method="post" action="/library-arrivals/items/${library.item_id}/library-action">${canRequest?`<button class="primary" type="submit" name="action" value="${action}" aria-label="${action==='borrow'?'Borrow':'Place a hold on'} ${e(item.title)} at ${e(library.library)}">${action==='borrow'?'Borrow':'Place a hold'}</button>`:''}${canRecord?`<button type="submit" name="action" value="on-hold" aria-label="Mark ${e(item.title)} already on hold at ${e(library.library)}">Already on hold</button>`:''}</form>`:''}</div></div><p class="library-request-status${note?.error?' error':''}" role="status" ${note?'':'hidden'}>${note?e(note.text):''}</p>`;
 }
 function selectArrivalView(next){
  view=next;limit=50;
@@ -250,6 +250,7 @@ $('cards').addEventListener('submit', async event=>{
  const originalLabel=button.textContent;
  const returnFocus=document.activeElement===button;
  let failed=false;
+ let holdPlaced=false;
  const pendingLabel=action==='on-hold'?'Marking on hold…':action==='hold'?'Placing hold…':'Borrowing…';
  pendingLibraryActions++;decisionRevision++;
  buttons.forEach(b=>b.disabled=true);
@@ -275,11 +276,15 @@ $('cards').addEventListener('submit', async event=>{
  try{
   const result=action==='on-hold'?await BookPilotLibraryActions.recordHold(itemId):await BookPilotLibraryActions.run(itemId,action);
   show(result);
+  holdPlaced=result.outcome==='success'&&['hold','on-hold'].includes(action);
+  if(holdPlaced)BookPilotLibraryActions.markHoldPlaced(button);
  }catch(error){
   show({outcome:'error',message:error.message});
  }finally{
   pendingLibraryActions--;decisionRevision++;
-  buttons.forEach(b=>b.disabled=false);button.textContent=originalLabel;
+  buttons.forEach(b=>b.disabled=false);
+  if(holdPlaced)BookPilotLibraryActions.markHoldPlaced(button);
+  else button.textContent=originalLabel;
  }
  try{await load({renderWhileReading:true});}catch(error){message(error.message,true);}
  if(failed&&returnFocus&&document.activeElement===document.body){

@@ -126,7 +126,14 @@ function createSavedLibraryAvailability(panel, batch, refreshSavedBooks, checkAl
             state.append(document.createElement('br'), checked);
         }
         row.append(info, state);
-        if (observation?.item_id && ['borrow', 'hold'].includes(selected)) {
+        if (activity?.status === 'confirmed' && activity.action === 'hold') {
+            const completed = document.createElement('button');
+            completed.type = 'button';
+            completed.className = 'action-btn';
+            BookPilotLibraryActions.markHoldPlaced(completed);
+            row.append(completed);
+        }
+        if (!activity && observation?.item_id && ['borrow', 'hold'].includes(selected)) {
             const action = document.createElement('button');
             action.type = 'button';
             action.className = 'action-btn';
@@ -141,6 +148,10 @@ function createSavedLibraryAvailability(panel, batch, refreshSavedBooks, checkAl
                 try {
                     const result = await BookPilotLibraryActions.run(observation.item_id, selected);
                     showNotice(result.message);
+                    if (result.outcome === 'success' && selected === 'hold') {
+                        book.library_activity = result.activity || {action:'hold', status:'confirmed', label:'On hold', url:observation.url};
+                        BookPilotLibraryActions.markHoldPlaced(action);
+                    }
                     await refreshSavedBooks();
                 } catch (error) {
                     showNotice(error.message);

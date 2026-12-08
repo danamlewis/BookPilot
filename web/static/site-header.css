@@ -313,3 +313,12 @@
         padding-inline: 8px;
     }
 }
+
+button.library-action-complete,
+button.library-action-complete:disabled {
+    background: #e2f1eb;
+    border: 1px solid #7aad98;
+    color: #245d47;
+    opacity: 1;
+    cursor: default;
+}
