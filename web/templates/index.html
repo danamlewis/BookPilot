@@ -134,15 +134,6 @@ a:focus-visible {
 
 .brand-copy { align-self: center; }
 
-.brand-eyebrow {
-    margin: 0 0 8px;
-    color: rgba(255,255,255,0.62);
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-}
-
 .brand-mark {
     font-size: clamp(2.1rem, 3.6vw, 3rem);
     font-weight: 760;
@@ -150,14 +141,6 @@ a:focus-visible {
     line-height: 1.1;
     margin-bottom: 4px;
     animation: brandReveal 0.55s var(--ease) both;
-}
-
-.brand-tagline {
-    font-size: 1rem;
-    font-weight: 400;
-    opacity: 0.9;
-    margin-bottom: 0;
-    animation: brandReveal 0.55s var(--ease) 0.06s both;
 }
 
 .update-menu {
@@ -511,6 +494,30 @@ a:focus-visible {
     animation: panelIn 0.4s var(--ease) 0.08s both;
 }
 
+#author-title, #books-to-read .panel-intro h1 {
+    margin: 0;
+    color: var(--purple-deep);
+    font-size: clamp(1.45rem, 3vw, 1.9rem);
+    line-height: 1.25;
+}
+
+.author-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 10px 0 18px;
+    border-bottom: 1px solid var(--purple-soft);
+}
+
+.author-tabs .tab {
+    min-height: 44px;
+    margin: 0;
+    color: var(--muted);
+}
+
+.author-tabs .tab:hover { background: var(--purple-tint); color: var(--purple-deep); }
+.author-tabs .tab.active { color: var(--purple-deep); border-bottom-color: var(--purple-mid); }
+.author-tabs .tab[data-count]::after { background: var(--purple-tint); }
 .tab-content { display: none; }
 .tab-content.active { display: block; }
 .tab-content.tab-enter { animation: panelIn 0.35s var(--ease); }
@@ -587,10 +594,6 @@ a:focus-visible {
     box-shadow: 0 8px 24px rgba(55, 39, 93, 0.1);
     -webkit-backdrop-filter: blur(18px);
     backdrop-filter: blur(18px);
-}
-
-.recommendations-container .view-toggle {
-    background: rgba(255, 254, 253, 0.985);
 }
 
 .sort-controls,
@@ -924,6 +927,8 @@ a:focus-visible {
     gap: 8px;
     flex-wrap: wrap;
 }
+
+.official-series-book > .saved-library-results { grid-column: 1 / -1; flex-basis: 100%; min-width: 0; }
 
 .book-item-title { flex: 1; min-width: 10rem; }
 
@@ -1348,6 +1353,19 @@ a:focus-visible {
     font-size: 0.95rem;
 }
 
+.recommendation-series > summary {
+    cursor: pointer;
+}
+
+.recommendation-series > summary:hover { color: var(--purple-mid); }
+
+.recommendation-series[open] > summary .series-library-tag { display: none; }
+
+.recommendation-series > summary:focus-visible {
+    outline: 2px solid var(--purple-mid);
+    outline-offset: 3px;
+}
+
 .recommendation-item {
     padding: 15px 16px 14px 18px;
     margin-bottom: 10px;
@@ -1367,6 +1385,21 @@ a:focus-visible {
 
 .recommendation-item.fiction { border-left-color: var(--purple-mid); }
 .recommendation-item.nonfiction { border-left-color: var(--success); }
+
+.recommendation-item.library-collapsed > :not(.recommendation-header) { display: none !important; }
+.recommendation-header[role="button"] { cursor: pointer; }
+.recommendation-header[role="button"]::after { content: '▾'; color: var(--muted); }
+.library-collapsed .recommendation-header[role="button"]::after { content: '▸'; }
+
+.library-lookup-tag {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: var(--purple-soft);
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 500;
+}
 
 .recommendation-header {
     font-weight: 700;
@@ -1420,6 +1453,8 @@ a:focus-visible {
     color: var(--muted);
     transition: all 0.15s ease;
 }
+
+.action-btn[hidden] { display: none; }
 
 .action-btn.icon-btn {
     border-radius: 9px;
@@ -1511,7 +1546,7 @@ a:focus-visible {
 
 .hidden-author-name { font-weight: 700; }
 
-.books-to-read-author-section { margin-bottom: 28px; }
+.books-to-read-author-section { margin-bottom: 12px; }
 
 .books-to-read-author {
     color: var(--purple-deep);
@@ -1678,74 +1713,159 @@ a:focus-visible {
     }
 }
 
-    </style>
+
+/* Saved-book library options mirror the compact Library arrivals rows. */
+ .saved-library-check { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.saved-library-select { max-width: 100%; min-height: 36px; padding: 7px 32px 7px 12px; border: 1px solid var(--purple-soft); border-radius: 999px; background-color: var(--surface); color: var(--purple); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.saved-library-select:hover { border-color: var(--purple-mid); }
+.saved-library-select:focus-visible { outline: 2px solid var(--purple-mid); outline-offset: 3px; }
+.saved-library-results { margin: 12px 0 16px; font-size: 14px; line-height: 1.5; }
+.saved-library-heading { color: var(--purple-deep); font-size: 13px; font-weight: 650; margin-bottom: 6px; }
+.saved-library-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 12px 0; border-top: 1px solid #e7e3ec; }
+.saved-library-row a { color: var(--purple-deep); text-decoration: none; font-weight: 600; }
+.saved-library-row a:hover { text-decoration: underline; }
+.saved-library-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 0; }
+.saved-library-controls form { margin: 0; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 5px; }
+.saved-library-controls form[hidden] { display: none; }
+.saved-library-status { font-size: 12px; color: #8d622d; }
+.saved-library-status.available { color: #287f72; }
+.saved-library-controls .action-btn.library-primary { background: #6d3fd1; color: white; border-color: #6d3fd1; padding: 7px 12px; font-size: 13px; }
+.saved-library-controls .action-btn.library-primary:hover { background: #49306b; border-color: #49306b; }
+.saved-library-muted { color: #6b6474; font-size: 12px; font-weight: 400; }
+.saved-library-other { margin-top: 10px; color: #6b6474; font-size: 13px; }
+.saved-library-other summary { cursor: pointer; color: var(--purple-deep); padding: 6px 0; }
+.saved-library-other .saved-library-row { padding: 9px 0; }
+.saved-library-results .saved-library-note { margin: 10px 0 0; color: #6b6474; font-size: 12px; }
+@media (max-width: 600px) { .saved-library-row { gap: 12px; align-items: flex-start; } .saved-library-controls { max-width: 45%; } }
+
+.books-to-read-series{border:1px solid #e2d8ef;border-radius:12px;overflow:hidden;margin:18px 0;background:#faf7ff}.books-to-read-series h4{margin:0;padding:18px 20px 10px;font-size:1.25rem;color:var(--purple-deep);background:#f3edfc}.saved-series-summary{margin:0;padding:0 20px 18px;color:#57476a;font-size:.95rem;line-height:1.6;background:#f3edfc}.books-to-read-series .recommendation-item{margin:0;border:0;border-top:1px solid #e2d8ef;border-radius:0;box-shadow:none}.saved-book-position{color:#8f6bdd;margin-right:10px;font-variant-numeric:tabular-nums}.saved-book-story{font-size:.95rem;color:#57476a;margin:10px 0 15px;line-height:1.6}
+.saved-description summary{cursor:pointer;color:#624581;font-size:.9rem;padding:8px 0}.saved-series-description{background:#f3edfc}.saved-series-description>summary{padding:0 20px 15px}.saved-book-description{margin:4px 0}.saved-book-description .saved-book-story{margin:4px 0 10px}
+#booksToReadContent .saved-library-results:empty{display:none}#booksToReadContent .saved-book-description>summary{padding:3px 0}#booksToReadContent .saved-book-description+.recommendation-actions{margin-top:6px}.saved-author-toggle{cursor:pointer;color:var(--purple-deep);padding:7px 0;border-bottom:1px solid var(--purple-soft);margin-bottom:8px}.saved-author-toggle .books-to-read-author{display:inline;margin:0;padding:0;border:0}.saved-author-toggle:focus-visible{outline:2px solid var(--purple-mid);outline-offset:4px}.books-to-read-author-section:not([open]){margin-bottom:4px}
+.saved-stage-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:24px 0 15px}.saved-stage-heading h2{margin:0;font-size:1.25rem;color:var(--purple-deep)}.saved-author-controls{display:flex;gap:6px;flex:0 0 auto}.saved-author-controls .action-btn{font-size:13px;padding:6px 9px}@media(max-width:600px){.saved-stage-heading h2{font-size:1.05rem}.saved-author-controls .action-btn{font-size:12px;padding:6px 8px}}
+#saved-library-availability { background: var(--surface); border: 1px solid var(--purple-soft); border-radius: 12px; padding: 0 14px; margin-bottom: 16px; }
+.saved-batch-header, .saved-batch-toolbar, .saved-batch-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.saved-batch-header, .saved-batch-summary { justify-content: space-between; padding: 10px 0; }
+.saved-availability-list { max-height: 420px; overflow-y: auto; }
+#saved-library-batch, #saved-books-grouped { border-top: 1px solid var(--purple-soft); }
+#saved-books-grouped > summary, .saved-row-details > summary { cursor: pointer; color: var(--purple-deep); }
+#saved-books-grouped > summary { padding: 10px 0; font-size: 14px; }
+.saved-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.saved-batch-row .saved-row-meta .saved-inline-action { font-size: 12px; min-height: 25px; padding: 2px 7px; }
+.saved-row-lookup { grid-column: 1 / -1; }
+.saved-row-lookup:empty { display: none; }
+.saved-row-details[open] { flex-basis: 100%; }
+.saved-row-details > summary { width: fit-content; font-size: 13px; padding: 2px 0; }
+.saved-row-details .saved-library-results:empty { display: none; }
+.saved-row-details .saved-batch-toolbar { margin-top: 6px; }
+.saved-batch-destination { color: var(--purple-deep); font-size: 14px; font-weight: 650; }
+.saved-availability-tools { padding: 0 0 10px; }
+#saved-library-availability label { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+#saved-library-availability label select { max-width: 100%; }
+[data-batch-scope-label] { font-weight: 600; }
+#saved-library-import-status:empty, [data-availability-notice][hidden] { display: none; }
+.saved-batch-header h2 { margin: 0; color: var(--purple-deep); font-size: 1rem; }
+.saved-batch-header .action-btn { min-height: 36px; }
+#saved-library-availability .batch-primary { background: var(--purple); border-color: var(--purple); color: white; }
+#saved-library-availability .batch-primary:not(:disabled):hover { background: var(--purple-deep); }
+.saved-batch-summary { border-top: 1px solid var(--purple-soft); color: #6b6474; font-size: 13px; }
+.saved-batch-list { padding: 0; margin: 0; list-style: none; }
+.saved-batch-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, auto) minmax(110px, auto); align-items: center; gap: 4px 12px; border-top: 1px solid var(--purple-soft); padding: 8px 0; font-size: 14px; }
+.saved-batch-row strong { display: block; overflow-wrap: anywhere; }
+.saved-batch-row .action-btn { justify-self: end; min-height: 36px; }
+.saved-batch-row a { justify-self: end; color: var(--purple-deep); }
+.saved-batch-row .batch-status { font-size: 13px; overflow-wrap: anywhere; }
+.saved-batch-row .available { color: #24664b; }
+#saved-library-batch .saved-library-other { border-top: 1px solid var(--purple-soft); margin: 0; }
+#saved-library-batch .saved-library-other summary { padding: 10px 0; }
+@media (max-width: 560px) {
+    .saved-batch-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .saved-batch-row > div { grid-column: 1 / -1; }
+}
+@media (pointer: coarse) {
+    #saved-library-batch button, #saved-library-batch select,
+    #saved-library-availability button, #saved-library-availability select { min-height: 44px; }
+}
+.recommendations-container {
+    padding: 0 14px;
+    border: 1px solid var(--purple-soft);
+    border-radius: 12px;
+    background: var(--surface);
+}
+.recommendations-container .view-toggle {
+    gap: 8px 12px;
+    margin: 0;
+    padding: 10px 0;
+    border: 0;
+    border-bottom: 1px solid var(--purple-soft);
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--surface);
+}
+.recommendation-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 13px;
+}
+.recommendations-container .content-filter { flex: 1 1 210px; min-width: min(180px, 100%); max-width: none; }
+.recommendations-container .author-header,
+.recommendations-container .category-header { margin: 0; padding: 8px 0; font-size: 1rem; }
+.recommendations-container .series-group-header { margin: 8px 0 3px; padding-bottom: 3px; }
+.recommendations-container .ranked-load-more { padding: 10px 0; }
+.recommendations-container .recommendation-item {
+    margin: 0;
+    padding: 8px 0;
+    border: 0;
+    border-bottom: 1px solid var(--purple-soft);
+    border-radius: 0;
+    background: transparent;
+    font-style: normal;
+}
+.recommendations-container .recommendation-item:hover { box-shadow: none; transform: none; }
+.recommendations-container .recommendation-header { gap: 4px 8px; margin: 0; }
+.recommendations-container .recommendation-title { min-width: min(180px, 100%); overflow-wrap: anywhere; font-size: 14px; }
+.recommendations-container .match-badge { margin: 0; }
+.recommendations-container .library-lookup-tag { font-size: 12px; }
+.recommendation-meta-line { color: var(--muted); font-size: 12px; }
+.recommendation-more-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.recommendation-review-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+.recommendations-container .recommendation-actions { gap: 4px 8px; margin: 0; font-size: 13px; }
+.recommendation-review-line:has(.book-research[open], .recommendation-more[open]) > .recommendation-actions { flex-basis: 100%; }
+.recommendations-container .recommendation-actions .action-btn { min-height: 25px; padding: 2px 7px; font-size: 12px; flex: 0 0 auto; }
+.recommendation-more summary, .recommendations-container .book-research summary { color: var(--purple-deep); cursor: pointer; }
+.recommendation-more[open], .recommendations-container .book-research[open] { flex-basis: 100%; }
+.recommendation-more-actions { margin-top: 4px; }
+.recommendations-container .book-research { margin: 0; }
+.recommendations-container .saved-library-results:empty { display: none; }
+@media (pointer: coarse) {
+    .recommendations-container .recommendation-actions .action-btn { min-height: 44px; }
+    .recommendation-more summary, .recommendations-container .book-research summary {
+        min-height: 44px;
+        line-height: 44px;
+    }
+}
+.author-research-context { padding: 12px 16px; border-bottom: 1px solid #e2d8ef; }
+.research-author-btn { background: #eee8f7; color: #4e3675; border: 1px solid #d6c8e8; border-radius: 6px; padding: 6px 12px; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
+.research-author-btn:hover { background: #e2d7f0; }
+.research-author-btn:focus-visible { outline: 2px solid #624581; outline-offset: 3px; }
+.research-author-btn:disabled { opacity: .65; cursor: wait; }
+.research-active > .author-header { position: sticky; top: var(--research-toolbar-offset, 80px); z-index: 20; background: #faf7ff; }
+.author-research-context h3 { margin: 0 0 10px; font-size: 1rem; }
+.research-series-group, .author-research-context { overflow-anchor: none; }
+.author-research-context p, .book-research p, .research-series-group > p { line-height: 1.55; margin: 8px 0; }
+.author-research-context details { margin: 8px 0; }
+.recommendation-series.research-series-group { font-style: normal; }
+.book-research { margin: 12px 0; font-style: normal; }
+.book-research summary { cursor: pointer; }
+.book-research a { display: inline-block; margin: 4px 0; }
+</style>
+<link rel="stylesheet" href="/static/site-header.css">
 </head>
 <body>
     <a class="skip-link" href="#main-content">Skip to reading tools</a>
-    <header class="brand-band">
-        <div class="container brand-inner">
-            <div class="brand-copy">
-                <div class="brand-mark">BookPilot</div>
-                <p class="brand-tagline">What should I read next?</p>
-            </div>
-            <div class="brand-meta" id="statusGrid">
-                <div class="meta-stat">
-                    <strong id="totalBooks">-</strong>
-                    <span>Total Books</span>
-                </div>
-                <div class="meta-stat">
-                    <strong id="totalAuthors">-</strong>
-                    <span>Authors</span>
-                </div>
-                <div class="meta-stat">
-                    <strong id="audiobooks">-</strong>
-                    <span>Audiobooks</span>
-                </div>
-                <div class="meta-stat">
-                    <strong id="ebooks">-</strong>
-                    <span>Ebooks</span>
-                </div>
-                <div class="meta-dates">
-                    Last Libby import: <strong id="lastImport">-</strong>
-                    · Last catalog check: <strong id="lastCatalog">-</strong>
-                </div>
-                <div class="meta-job" id="jobStatusRow" data-state="idle" aria-live="polite">
-                    Library update: <strong id="jobStatusText">Ready</strong>
-                    <span class="job-progress" id="jobProgress" hidden aria-hidden="true"><span></span></span>
-                </div>
-            </div>
-            <div class="update-menu">
-                <button class="update-menu-trigger" id="updateMenuButton" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="updateMenuPanel">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 4v5h5M4 13a8.1 8.1 0 0 0 15.5 2M20 20v-5h-5"/>
-                    </svg>
-                    <span class="trigger-label">Update Library</span>
-                    <span class="menu-chevron" aria-hidden="true">▼</span>
-                </button>
-                <div class="update-menu-panel" id="updateMenuPanel" role="menu" hidden>
-                    <button class="update-menu-item" type="button" role="menuitem" data-library-action="import">
-                        <strong>Import CSV…</strong>
-                        <span>Add loans from a new Libby CSV export.</span>
-                    </button>
-                    <button class="update-menu-item" type="button" role="menuitem" data-library-action="recent">
-                        <strong>Check for New Books</strong>
-                        <span>Check the last year for authors in your history.</span>
-                    </button>
-                    <div class="update-menu-divider" role="separator"></div>
-                    <button class="update-menu-item" type="button" role="menuitem" data-library-action="full">
-                        <strong>Refresh All Author Catalogs…</strong>
-                        <span>Force a complete, potentially lengthy refresh.</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-        <nav class="container brand-nav" aria-label="Primary">
-            <button class="tab active" data-tab="series" aria-selected="true" aria-controls="series" onclick="showTab('series', event)">Series</button>
-            <button class="tab" data-tab="audiobook" aria-selected="false" aria-controls="audiobook" onclick="showTab('audiobook', event)">Audiobooks</button>
-            <button class="tab" data-tab="ebook" aria-selected="false" aria-controls="ebook" onclick="showTab('ebook', event)">Ebooks</button>
-            <button class="tab" data-tab="books-to-read" aria-selected="false" aria-controls="books-to-read" onclick="showTab('books-to-read', event)">To Read</button>
-        </nav>
-    </header>
+    {% set main_navigation = true %}
+    {% include '_site_header.html' %}
 
     <input id="libbyCsvInput" type="file" accept=".csv,text/csv" hidden>
 
@@ -1768,13 +1888,26 @@ a:focus-visible {
             <div class="dialog-results" id="libraryResultDetails"></div>
             <div class="dialog-review" id="libraryResultReview"></div>
             <div class="dialog-actions">
+                <span id="catalogSelectionCount" aria-live="polite"></span>
+                <button class="dialog-button primary" id="catalogSelectionApply" type="button" hidden>Keep selected</button>
                 <button class="dialog-button primary" id="libraryResultClose" type="button">Done</button>
             </div>
         </div>
     </dialog>
 
-    <main class="container workspace" id="main-content">
-        <div id="series" class="tab-content active tab-enter">
+    <main class="container workspace" id="main-content" tabindex="-1">
+        <div id="author-navigation">
+            <h1 id="author-title">More from My Authors</h1>
+            <div class="author-tabs" role="tablist" aria-labelledby="author-title">
+                {% for key, label in [('series','Series'),('audiobook','Audiobooks'),('ebook','Ebooks')] %}
+                <button class="tab{{ ' active' if key == 'series' else '' }}" id="{{ key }}-tab" type="button"
+                    role="tab" data-tab="{{ key }}" aria-controls="{{ key }}"
+                    aria-selected="{{ 'true' if key == 'series' else 'false' }}"
+                    tabindex="{{ '0' if key == 'series' else '-1' }}">{{ label }}</button>
+                {% endfor %}
+            </div>
+        </div>
+        <div id="series" role="tabpanel" aria-labelledby="series-tab" class="tab-content active tab-enter">
             <nav class="series-view-tabs" id="seriesViewTabs" role="tablist" aria-label="Series views">
                 <button class="series-view-tab active" id="seriesProgressTab" type="button" role="tab"
                     data-series-view="progress" aria-selected="true" aria-controls="seriesProgressView">Reading progress</button>
@@ -1785,11 +1918,9 @@ a:focus-visible {
                 <div class="panel-intro series-reconciliation-intro">
                     <div>
                         <h2>Series Analysis</h2>
-                        <p>Partially read and not-started series from your catalog, optionally completed with Hardcover series order.</p>
                     </div>
                     <button class="dialog-button primary" id="runSeriesEnrichment" type="button">Build full series catalog</button>
                 </div>
-                <div class="series-enrichment-summary" id="seriesEnrichmentSummary" aria-live="polite"></div>
                 <div class="series-reconciliation-progress" id="seriesEnrichmentProgress" hidden aria-live="polite">
                     <div>
                         <strong id="seriesEnrichmentProgressText">Preparing series enrichment…</strong>
@@ -1804,7 +1935,6 @@ a:focus-visible {
                     <div class="panel-intro series-reconciliation-intro">
                         <div>
                             <h2 id="seriesReconciliationTitle">Series Reconciliation</h2>
-                            <p>On demand, compare prolific recommendation authors with structured Hardcover series order.</p>
                         </div>
                         <div class="series-reconciliation-actions">
                             <label>Authors per run
@@ -1827,34 +1957,87 @@ a:focus-visible {
             </div>
         </div>
 
-        <div id="audiobook" class="tab-content">
+        <div id="audiobook" role="tabpanel" aria-labelledby="audiobook-tab" class="tab-content">
             <div class="panel-intro">
                 <h2>Audiobook Recommendations</h2>
-                <p>Unread titles from authors you've already listened to.</p>
             </div>
             <div id="audiobookContent" class="loading" aria-live="polite">Loading recommendations...</div>
         </div>
 
-        <div id="ebook" class="tab-content">
+        <div id="ebook" role="tabpanel" aria-labelledby="ebook-tab" class="tab-content">
             <div class="panel-intro">
                 <h2>Ebook Recommendations</h2>
-                <p>New or unread books from authors you've already read.</p>
             </div>
             <div id="ebookContent" class="loading" aria-live="polite">Loading recommendations...</div>
         </div>
 
         <div id="books-to-read" class="tab-content">
             <div class="panel-intro">
-                <h2>Books to Read</h2>
-                <p>Titles you saved from recommendations.</p>
+                <h1>To Read</h1>
             </div>
-            <div id="booksToReadContent" class="loading" aria-live="polite">Loading your saved books...</div>
+            <p id="saved-library-import-status" role="status"></p>
+            <section id="saved-library-availability" aria-labelledby="saved-availability-heading" hidden>
+                <div data-availability-controls>
+                    <header class="saved-batch-header">
+                        <h2 id="saved-availability-heading" tabindex="-1">Library availability</h2>
+                        <div class="saved-batch-toolbar">
+                            <label>Results at <select class="saved-library-select" data-availability-library></select></label>
+                            <select class="saved-library-select" data-availability-status aria-label="Availability status"></select>
+                            <label>Sort <select class="saved-library-select" data-availability-sort aria-label="Sort availability results">
+                                <option value="recent">Recently saved</option>
+                                <option value="author-series">Author and series</option>
+                                <option value="holds">Fewest holds</option>
+                                <option value="title">Title</option>
+                                <option value="checked">Oldest check first</option>
+                            </select></label>
+                        </div>
+                    </header>
+                    <div class="saved-batch-toolbar saved-availability-tools">
+                        <label>Check at <select class="saved-library-select" data-availability-destination></select></label>
+                        <button class="action-btn batch-primary" type="button" data-availability-check>Check these books</button>
+                    </div>
+                    <div class="saved-batch-summary" data-availability-notice role="status" hidden></div>
+                    <ul class="saved-batch-list saved-availability-list" data-availability-books aria-label="Books matching availability filter"></ul>
+                </div>
+                <section id="saved-library-batch" aria-label="Current library check" hidden>
+                    <header class="saved-batch-header">
+                        <span class="saved-batch-destination" data-batch-destination tabindex="-1"></span>
+                        <div class="saved-batch-toolbar">
+                            <button type="button" class="action-btn batch-primary" data-batch-check>Check next 10</button>
+                            <button type="button" class="action-btn" data-batch-close>Close check</button>
+                        </div>
+                    </header>
+                    <div class="saved-batch-summary">
+                        <span data-batch-scope-label hidden></span>
+                        <span data-batch-status role="status"></span>
+                        <span data-batch-range></span>
+                    </div>
+                    <ul class="saved-batch-list saved-availability-list" data-batch-results aria-label="Books you can hold or borrow"></ul>
+                    <details class="saved-library-other" data-batch-held hidden>
+                        <summary>Holds placed</summary>
+                        <ul class="saved-batch-list saved-availability-list" aria-label="Holds placed"></ul>
+                    </details>
+                    <details class="saved-library-other" hidden>
+                        <summary></summary>
+                        <ul class="saved-batch-list saved-availability-list" data-batch-other aria-label="Other results"></ul>
+                    </details>
+                </section>
+                <details id="saved-books-grouped" hidden>
+                    <summary>Browse by author and series</summary>
+                    <div id="booksToReadContent" class="loading" aria-live="polite">Loading your saved books...</div>
+                </details>
+            </section>
         </div>
     </main>
 
     <button class="back-to-top" type="button" aria-label="Back to top" title="Back to top">↑</button>
 
+    <script src="/static/library-actions.js"></script>
+    <script src="/static/saved-library-batch.js"></script>
+    <script src="/static/saved-library-availability.js"></script>
+    <script src="/static/ebook-research.js"></script>
     <script>
+        window.bookpilotResearchEnabled = true;
         function escapeHtml(value) {
             return String(value ?? '').replace(/[&<>'"]/g, character => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
@@ -1961,8 +2144,8 @@ a:focus-visible {
                 confirmSubmit.textContent = 'Import history';
             } else if (action === 'recent') {
                 confirmTitle.textContent = 'Check for New Books?';
-                confirmMessage.textContent = 'BookPilot will check the last year of catalog releases for authors represented in your Libby history.';
-                confirmDetail.textContent = 'Authors checked within the last seven days may be skipped. You can keep using this page while the update runs.';
+                confirmMessage.textContent = 'BookPilot will search recent releases and undated books for all enabled authors in your Libby history.';
+                confirmDetail.textContent = 'Your skipped authors stay excluded. You can keep using this page while the update runs.';
                 confirmSubmit.textContent = 'Check now';
             } else {
                 confirmTitle.textContent = 'Refresh All Author Catalogs?';
@@ -2079,6 +2262,10 @@ a:focus-visible {
                 document.getElementById('ebooks').textContent = data.ebooks;
                 document.getElementById('lastImport').textContent = data.last_libby_import;
                 document.getElementById('lastCatalog').textContent = data.last_catalog_check;
+                document.getElementById('lastPublicLibraries').textContent = data.last_public_library_check;
+                document.getElementById('lastPublicLibraries').title = data.last_public_library_check_at
+                    ? 'Most recent successful public-library check: ' + new Date(data.last_public_library_check_at).toLocaleString()
+                    : 'No successful public-library checks yet';
             } catch (error) {
                 console.error('Error loading status:', error);
             }
@@ -2113,10 +2300,58 @@ a:focus-visible {
             resultReview.appendChild(group);
         }
 
+        let activeCatalogSelection = null;
+        const selectionApply = document.getElementById('catalogSelectionApply');
+        const selectionCount = document.getElementById('catalogSelectionCount');
+        function updateSelectionCount() {
+            const boxes = [...resultReview.querySelectorAll('[data-catalog-selection]')];
+            const kept = boxes.filter(box => box.checked).length;
+            selectionCount.textContent = `${kept} keep · ${boxes.length - kept} remove`;
+            localStorage.setItem('catalog-selection:' + activeCatalogSelection.version,
+                JSON.stringify(boxes.filter(box => box.checked).map(box => Number(box.dataset.catalogSelection))));
+        }
+        function renderSelectionRow(item, book) {
+            const label = document.createElement('label');
+            label.style.cssText = 'display:flex;gap:10px;align-items:baseline;cursor:pointer';
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.dataset.catalogSelection = book.catalog_book_id;
+            checkbox.checked = book.checked;
+            checkbox.style.cssText = 'width:18px;height:18px;flex-shrink:0;accent-color:#67409c';
+            checkbox.addEventListener('change', updateSelectionCount);
+            const text = document.createElement('span');
+            text.textContent = `${book.title} — ${book.author}`;
+            if (book.reasons) text.title = book.reasons.join('; ');
+            label.append(checkbox, text); item.append(label);
+        }
+        selectionApply.addEventListener('click', async () => {
+            selectionApply.disabled = true; selectionApply.textContent = 'Applying…';
+            const boxes = [...resultReview.querySelectorAll('[data-catalog-selection]')];
+            boxes.forEach(box => box.disabled = true);
+            try {
+                const response = await fetch('/api/catalog-selection-review/apply', {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({version: activeCatalogSelection.version,
+                        keep: boxes.filter(box => box.checked).map(box => Number(box.dataset.catalogSelection))})
+                });
+                const receipt = await response.json();
+                if (!response.ok) throw new Error(receipt.error || 'Could not save selection');
+                resultMessage.textContent = `${receipt.kept} kept · ${receipt.removed} removed`;
+                selectionApply.hidden = true; selectionCount.textContent = '';
+                reloadActiveLibraryPanel();
+            } catch (error) {
+                resultMessage.textContent = error.message;
+                boxes.forEach(box => box.disabled = false);
+            } finally { selectionApply.disabled = false; selectionApply.textContent = 'Keep selected'; }
+        });
+
         function showJobResult(job) {
             const result = job.result || {};
             resultDetails.replaceChildren();
             resultReview.replaceChildren();
+            activeCatalogSelection = result.catalog_selection || null;
+            selectionApply.hidden = !activeCatalogSelection;
+            selectionCount.textContent = '';
             resultTitle.textContent = job.state === 'failed'
                 ? 'Library update failed'
                 : result.warning ? 'Library update stopped early' : 'Library update complete';
@@ -2135,17 +2370,18 @@ a:focus-visible {
                 addResultDetail(result.catalogs_fetched, 'Authors checked');
                 addResultDetail(result.catalogs_skipped, 'Authors skipped');
                 if (result.errors && result.errors.length) addResultDetail(result.errors.length, 'Errors');
-                addResultReview('Added titles', result.added_books, (item, book) => {
-                    const title = document.createElement('span');
-                    title.textContent = book.title || 'Untitled';
-                    item.appendChild(title);
-                    if (book.author) {
-                        const author = document.createElement('span');
-                        author.className = 'review-author';
-                        author.textContent = ` — ${book.author}`;
-                        item.appendChild(author);
-                    }
-                });
+                if (activeCatalogSelection) {
+                    let saved = null;
+                    try { saved = JSON.parse(localStorage.getItem('catalog-selection:' + activeCatalogSelection.version) || 'null'); } catch {}
+                    const items = activeCatalogSelection.items.map(book => ({...book,
+                        checked: Array.isArray(saved) ? saved.includes(book.catalog_book_id) : book.checked}));
+                    addResultReview('Added titles', items.filter(book => book.group === 'added_books'), renderSelectionRow);
+                    addResultReview('Language uncertain', items.filter(book => book.group === 'language_uncertain_books'), renderSelectionRow);
+                    updateSelectionCount();
+                } else {
+                    addResultReview('Added titles', result.added_books, (item, book) => { item.textContent = `${book.title} — ${book.author}`; });
+                    addResultReview('Language uncertain', result.language_uncertain_books, (item, book) => { item.textContent = `${book.title} — ${book.author}`; });
+                }
                 addResultReview('Errors', result.errors, (item, error) => {
                     item.textContent = String(error);
                 });
@@ -2181,7 +2417,7 @@ a:focus-visible {
             }
             const content = document.getElementById(entry[0]);
             content.classList.add('loading');
-            content.textContent = 'Refreshing library view…';
+            if (activePanel.id !== 'ebook') content.textContent = 'Refreshing library view…';
             entry[1]();
         }
 
@@ -2228,7 +2464,7 @@ a:focus-visible {
             }
         }
 
-        function showSeriesView(viewName, {remember = true, focus = false} = {}) {
+        function showSeriesView(viewName, {remember = true, focus = false, load = true} = {}) {
             const view = viewName === 'reconciliation' ? 'reconciliation' : 'progress';
             document.querySelectorAll('.series-view-tab').forEach(button => {
                 const selected = button.dataset.seriesView === view;
@@ -2243,7 +2479,7 @@ a:focus-visible {
                 panel.setAttribute('aria-hidden', String(!selected));
             });
             if (remember) localStorage.setItem('bookpilotSeriesView', view);
-            loadActiveSeriesView();
+            if (load) loadActiveSeriesView();
         }
 
         const seriesViewTabs = document.getElementById('seriesViewTabs');
@@ -2264,59 +2500,78 @@ a:focus-visible {
             showSeriesView(views[nextIndex], {focus: true});
         });
         
-        // Tab switching
-        function showTab(tabName, evt) {
-            const trigger = (evt && evt.currentTarget) || (typeof event !== 'undefined' ? event.target : null);
-            document.querySelectorAll('.tab').forEach(t => {
-                t.classList.remove('active');
-                t.setAttribute('aria-selected', 'false');
-            });
-            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-            if (trigger && trigger.classList.contains('tab')) {
-                trigger.classList.add('active');
-                trigger.setAttribute('aria-selected', 'true');
-            } else {
-                const match = document.querySelector(`.tab[data-tab="${tabName}"]`);
-                if (match) {
-                    match.classList.add('active');
-                    match.setAttribute('aria-selected', 'true');
+        const authorNavigation = document.getElementById('author-navigation');
+        const authorTabs = [...authorNavigation.querySelectorAll('[role="tab"]')];
+        const authorDestination = document.querySelector('[data-destination="authors"]');
+        const savedDestination = document.querySelector('[data-destination="saved"]');
+        let lastAuthorTab = 'series';
+
+        function showTab(tabName) {
+            const isSaved = tabName === 'books-to-read';
+            authorNavigation.hidden = isSaved;
+            for (const link of [authorDestination, savedDestination]) {
+                const selected = link === (isSaved ? savedDestination : authorDestination);
+                link.classList.toggle('active', selected);
+                if (selected) link.setAttribute('aria-current', 'page');
+                else link.removeAttribute('aria-current');
+            }
+            if (!isSaved) {
+                lastAuthorTab = tabName;
+                authorDestination.href = tabName === 'series' ? '/' : '/#' + tabName;
+                for (const tab of authorTabs) {
+                    const selected = tab.dataset.tab === tabName;
+                    tab.classList.toggle('active', selected);
+                    tab.setAttribute('aria-selected', String(selected));
+                    tab.tabIndex = selected ? 0 : -1;
                 }
             }
+
             const panel = document.getElementById(tabName);
-            panel.classList.add('active');
-            panel.classList.remove('tab-enter');
-            void panel.offsetWidth;
-            panel.classList.add('tab-enter');
-            
-            // Load content for tab
+            if (panel.classList.contains('tab-enter')) return;
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active', 'tab-enter'));
+            panel.classList.add('active', 'tab-enter');
+
             if (tabName === 'series') {
                 loadActiveSeriesView();
-            } else if (tabName === 'audiobook' && !document.getElementById('audiobookContent').dataset.loaded) {
+            } else if (tabName === 'audiobook') {
                 loadAudiobookRecs();
-            } else if (tabName === 'ebook' && !document.getElementById('ebookContent').dataset.loaded) {
-                loadEbookRecs();
-            } else if (tabName === 'books-to-read') {
-                // Always reload books to read when switching to that tab (to get latest updates)
-                document.getElementById('booksToReadContent').dataset.loaded = 'false';
+            } else if (tabName === 'ebook') {
+                loadEbookRecs({ onlyIfMissing: true });
+            } else if (isSaved) {
                 loadBooksToRead();
             }
         }
 
-        document.querySelector('.brand-nav').addEventListener('keydown', event => {
-            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-            const tabs = [...document.querySelectorAll('.brand-nav .tab')];
-            const currentIndex = tabs.indexOf(document.activeElement);
-            if (currentIndex < 0) return;
+        function navigateToTab(tabName) {
+            const hash = tabName === 'series' ? '' : '#' + tabName;
+            if (location.hash !== hash) history.pushState(null, '', location.pathname + location.search + hash);
+            showTab(tabName);
+        }
 
+        document.querySelector('.skip-link').addEventListener('click', event => {
             event.preventDefault();
-            let nextIndex = currentIndex;
-            if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length;
-            if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-            if (event.key === 'Home') nextIndex = 0;
-            if (event.key === 'End') nextIndex = tabs.length - 1;
-            tabs[nextIndex].focus();
-            tabs[nextIndex].click();
+            document.getElementById('main-content').focus();
         });
+
+        authorTabs.forEach(tab => tab.addEventListener('click', () => navigateToTab(tab.dataset.tab)));
+        authorNavigation.querySelector('[role="tablist"]').addEventListener('keydown', event => {
+            const current = authorTabs.indexOf(event.target);
+            if (current < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const last = authorTabs.length - 1;
+            const next = event.key === 'Home' ? 0 : event.key === 'End' ? last
+                : (current + (event.key === 'ArrowLeft' ? last : 1)) % authorTabs.length;
+            navigateToTab(authorTabs[next].dataset.tab);
+            authorTabs[next].focus();
+        });
+
+        for (const link of [authorDestination, savedDestination]) {
+            link.addEventListener('click', event => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                navigateToTab(link === savedDestination ? 'books-to-read' : lastAuthorTab);
+            });
+        }
 
         function installContentFilter(content, options) {
             const toolbar = options.toolbar || content.querySelector('.view-toggle');
@@ -2344,6 +2599,7 @@ a:focus-visible {
                 matchSelect.innerHTML = `
                     <option value="all">All matches</option>
                     <option value="strong">Strong matches</option>
+                    ${options.pastReadSupport ? '<option value="supported">Supported by reads or saves</option>' : ''}
                     <option value="possible">Possible + strong</option>
                     <option value="trade">Books only</option>
                     <option value="batch">Likely non-reads</option>
@@ -2382,11 +2638,12 @@ a:focus-visible {
                         group.hidden = matches.length === 0;
                         shown += matches.length;
                         group.querySelectorAll('.recommendation-item').forEach(item => {
-                            const textMatches = !query || item.textContent.toLocaleLowerCase().includes(query);
+                            const textMatches = !query || `${item.textContent} ${item.dataset.search || ''}`.toLocaleLowerCase().includes(query);
                             const tier = item.dataset.interestTier || 'possible';
                             const contentType = item.dataset.contentType || 'trade_book';
                             item.hidden = !(textMatches && (
                                 matchMode === 'all'
+                                || (matchMode === 'supported' && item.dataset.readSupported === 'true')
                                 || (matchMode === 'strong' && tier === 'strong')
                                 || (matchMode === 'possible' && (tier === 'strong' || tier === 'possible'))
                                 || (matchMode === 'trade' && contentType === 'trade_book')
@@ -2407,11 +2664,12 @@ a:focus-visible {
                 let shown = 0;
 
                 items.forEach(item => {
-                    const textMatches = !query || item.textContent.toLocaleLowerCase().includes(query);
+                    const textMatches = !query || `${item.textContent} ${item.dataset.search || ''}`.toLocaleLowerCase().includes(query);
                     const tier = item.dataset.interestTier || 'possible';
                     const contentType = item.dataset.contentType || 'trade_book';
                     const tierMatches = matchMode === 'all'
-                        || (matchMode === 'strong' && tier === 'strong')
+                        || (matchMode === 'supported' && item.dataset.readSupported === 'true')
+                                || (matchMode === 'strong' && tier === 'strong')
                         || (matchMode === 'possible' && (tier === 'strong' || tier === 'possible'))
                         || (matchMode === 'trade' && contentType === 'trade_book')
                         || (matchMode === 'batch' && tier === 'batch');
@@ -2443,6 +2701,10 @@ a:focus-visible {
             update();
         }
 
+        function seriesLibraryButton(book) {
+            return `<button type="button" class="action-btn" data-recommendation-library-lookup onclick="event.stopPropagation(); checkSavedBookLibraries(this)">${book.library_lookup ? 'Recheck my libraries' : 'Check my libraries'}</button>`;
+        }
+
         function officialSeriesBookHTML(author, series, book) {
             const isRead = book.status === 'read';
             const isRecommendation = book.status === 'recommendation';
@@ -2458,15 +2720,18 @@ a:focus-visible {
                     title="Hide only this non-English Hardcover series match">Not English</button>` : '';
             return `
                 <div class="official-series-book" data-status="${escapeHtml(book.status)}"
+                     data-title="${escapeHtml(book.local_title || book.book)}" data-author="${escapeHtml(author)}" data-format="ebook"
                      data-search="${escapeHtml(`${author} ${series.name} ${book.book} ${book.local_title || ''}`.toLocaleLowerCase())}">
                     <span class="official-series-position">${book.series_number !== null && book.series_number !== undefined ? `#${escapeHtml(book.series_number)}` : '—'}</span>
                     <span class="official-series-title">
                         ${escapeHtml(book.book)}
+                        ${libraryAvailabilityTags(book.library_availability) || libraryLookupTag(book.library_lookup)}
                         ${book.local_title && book.local_title.toLocaleLowerCase() !== book.book.toLocaleLowerCase()
                             ? `<span class="official-series-local">Matched locally as “${escapeHtml(book.local_title)}” · ${escapeHtml(book.match)}</span>`
                             : ''}
                     </span>
                     <span class="official-series-status">
+                        ${!isRead ? seriesLibraryButton(book) : ''}
                         ${isRead
                             ? `<span class="official-status-badge read">Already read</span>${notEnglishAction}`
                             : isRecommendation ? `<span class="official-status-badge">${escapeHtml(formatLabel)}</span>
@@ -2951,7 +3216,6 @@ a:focus-visible {
         runSeriesReconciliationButton.addEventListener('click', () => startSeriesReconciliation(true));
 
         const runSeriesEnrichmentButton = document.getElementById('runSeriesEnrichment');
-        const seriesEnrichmentSummary = document.getElementById('seriesEnrichmentSummary');
         const seriesEnrichmentProgress = document.getElementById('seriesEnrichmentProgress');
         const seriesEnrichmentProgressText = document.getElementById('seriesEnrichmentProgressText');
         const seriesEnrichmentProgressDetail = document.getElementById('seriesEnrichmentProgressDetail');
@@ -2973,22 +3237,7 @@ a:focus-visible {
                 ? 'Refresh Hardcover catalog'
                 : needsCacheUpgrade ? 'Update Hardcover catalog' : 'Build full series catalog';
             runSeriesEnrichmentButton.disabled = !configured;
-            if (!configured) {
-                seriesEnrichmentSummary.innerHTML = 'Set <code>HARDCOVER_API_TOKEN</code> to enrich these series.';
-                return;
-            }
-            if (!status.candidate_authors) {
-                seriesEnrichmentSummary.textContent = 'No partial or not-started series currently need enrichment.';
-                return;
-            }
-            const firstBuild = status.missing_authors > 0;
-            const nextCalls = firstBuild ? status.build_api_calls : status.refresh_api_calls;
-            const nextSeconds = firstBuild ? status.build_estimated_seconds : status.refresh_estimated_seconds;
-            seriesEnrichmentSummary.innerHTML = complete
-                ? `<strong>${status.fresh_authors} of ${status.candidate_authors} authors cached.</strong> The cache is kept for ${status.cache_days} days. A full refresh normally uses ${nextCalls} Hardcover calls and takes about ${readableDuration(nextSeconds)}.`
-                : needsCacheUpgrade
-                ? `<strong>Your ${status.stale_authors}-author cache needs the new language and duplicate cleanup.</strong> Updating it will use about ${status.build_api_calls} Hardcover calls and take about ${readableDuration(status.build_estimated_seconds)}. The refreshed cache will then last ${status.cache_days} days.`
-                : `<strong>${status.fresh_authors} of ${status.candidate_authors} authors cached</strong> for ${status.candidate_series} visible series. The first catalog build may use ${status.build_api_calls} Hardcover calls and take about ${readableDuration(status.build_estimated_seconds)}. Future refreshes normally use one call per resolved author and the cache lasts ${status.cache_days} days.`;
+
         }
 
         async function startSeriesEnrichment() {
@@ -3083,11 +3332,12 @@ a:focus-visible {
                 </span>`;
             return `
                 <div class="book-item official-series-book reading-progress-book" data-status="${status}"
-                     data-title="${escapeHtml(book.title)}" data-author="${escapeHtml(series.author)}"
+                     data-title="${escapeHtml(book.title)}" data-author="${escapeHtml(series.author)}" data-format="ebook"
                      data-search="${escapeHtml(`${series.author} ${series.series_name} ${book.title}`.toLocaleLowerCase())}">
                     <span class="official-series-position">${book.position !== null && book.position !== undefined ? `#${escapeHtml(book.position)}` : '—'}</span>
-                    <span class="official-series-title">${escapeHtml(book.title)}</span>
+                    <span class="official-series-title">${escapeHtml(book.title)}${libraryAvailabilityTags(book.library_availability) || libraryLookupTag(book.library_lookup)}</span>
                     <span class="official-series-status">
+                        ${!isRead ? seriesLibraryButton(book) : ''}
                         ${isRead ? '<span class="official-status-badge read">Already read</span>' : isActionable ? `
                             <span class="reading-progress-actions">
                                 <button class="action-btn thumbs-up-btn" data-action="thumbs-up" data-title="${escapeHtml(book.title)}" data-author="${escapeHtml(series.author)}" title="Save">Save</button>
@@ -3130,6 +3380,8 @@ a:focus-visible {
                         </span>
                     </summary>
                     <span class="series-meta sr-only">Read: ${series.books_read}/${series.total_books}</span>
+                    ${series.story_summary ? `<p class="saved-series-summary">${escapeHtml(series.story_summary)}</p>` : ''}
+                    ${series.story_note ? `<p class="recommendation-meta saved-series-summary">${escapeHtml(series.story_note)}</p>` : ''}
                     ${books.map(book => readingProgressBookHTML(series, book, book.progressStatus)).join('')}
                 </details>
             `;
@@ -3422,6 +3674,28 @@ a:focus-visible {
         }
         
         // Load audiobook recommendations
+        function installRecommendationToolbar(container, formatType, sortType) {
+            const toolbar = document.createElement('div');
+            toolbar.className = 'view-toggle';
+            toolbar.innerHTML = `
+                <label class="recommendation-sort">Sort
+                    <select class="saved-library-select" data-recommendation-sort>
+                        <option value="match">Score high to low</option>
+                        <option value="score-asc">Score low to high</option>
+                        <option value="count">Author count</option>
+                        <option value="alpha">Author A–Z</option>
+                    </select>
+                </label>
+                <div class="collapse-expand-container"></div>
+            `;
+            const sort = toolbar.querySelector('select');
+            sort.value = sortType;
+            sort.addEventListener('change', () => sortRecommendations(formatType, sort.value));
+            container.collapseExpandContainer = toolbar.querySelector('.collapse-expand-container');
+            container.dataset.sortType = sortType;
+            container.appendChild(toolbar);
+        }
+
         function loadAudiobookRecs() {
             fetch('/api/recommendations/audiobook')
                 .then(r => {
@@ -3455,32 +3729,9 @@ a:focus-visible {
                     const container = document.createElement('div');
                     container.className = 'recommendations-container';
                     
-                    // Add view toggle with sort controls and collapse/expand buttons
-                    const viewToggle = document.createElement('div');
-                    viewToggle.className = 'view-toggle';
-                    
-                    // Sort on the left (where category/author buttons used to be)
-                    const sortControls = document.createElement('div');
-                    sortControls.className = 'sort-controls';
-                    sortControls.innerHTML = `
-                        <span class="sort-label">Sort:</span>
-                        <button class="sort-btn active" data-sort="match" onclick="sortRecommendations('audiobook', 'match', this)">Score High–Low</button>
-                        <button class="sort-btn" data-sort="score-asc" onclick="sortRecommendations('audiobook', 'score-asc', this)">Score Low–High</button>
-                        <button class="sort-btn" data-sort="count" onclick="sortRecommendations('audiobook', 'count', this)">Author Count</button>
-                        <button class="sort-btn" data-sort="alpha" onclick="sortRecommendations('audiobook', 'alpha', this)">Author A–Z</button>
-                    `;
-                    
-                    const collapseExpandContainer = document.createElement('div');
-                    collapseExpandContainer.className = 'collapse-expand-container';
-                    
-                    viewToggle.appendChild(sortControls);
-                    viewToggle.appendChild(collapseExpandContainer);
-                    container.appendChild(viewToggle);
-                    
-                    container.collapseExpandContainer = collapseExpandContainer;
+                    installRecommendationToolbar(container, 'audiobook', 'match');
                     container.recommendationData = data;
                     container.dataset.currentView = 'ranked';
-                    container.dataset.sortType = 'match';
                     
                     renderRankedView(container, data, 'audiobook', false);
                     
@@ -3501,7 +3752,13 @@ a:focus-visible {
         }
         
         // Load ebook recommendations
-        function loadEbookRecs() {
+        let ebookLoadGeneration = 0;
+        let ebookLoadPending = false;
+        function loadEbookRecs({ onlyIfMissing = false } = {}) {
+            // Returning from a source link or another tab must keep the current review DOM.
+            if (onlyIfMissing && (ebookLoadPending || document.getElementById('ebookContent').dataset.loaded === 'true')) return;
+            ebookLoadPending = true;
+            const generation = ++ebookLoadGeneration;
             fetch('/api/recommendations/ebook')
                 .then(r => {
                     if (!r.ok) {
@@ -3519,7 +3776,16 @@ a:focus-visible {
                     if (data.error) {
                         throw new Error(data.error);
                     }
+                    if (generation !== ebookLoadGeneration) return;
                     const content = document.getElementById('ebookContent');
+                    const reviewPosition = window.captureEbookReview?.(content);
+                    const previous = content.querySelector('.recommendations-container');
+                    const filterState = {
+                        query: previous?.querySelector('.content-filter input')?.value || '',
+                        match: previous?.querySelector('.match-filter')?.value || 'all',
+                        sort: previous?.dataset.sortType || 'count',
+                        collapse: previous ? getCollapseState(previous) : null,
+                    };
                     content.innerHTML = '';
                     content.dataset.loaded = 'true';
                     content.classList.remove('loading');
@@ -3534,31 +3800,15 @@ a:focus-visible {
                     const container = document.createElement('div');
                     container.className = 'recommendations-container';
                     
-                    const viewToggle = document.createElement('div');
-                    viewToggle.className = 'view-toggle';
-                    
-                    const sortControls = document.createElement('div');
-                    sortControls.className = 'sort-controls';
-                    sortControls.innerHTML = `
-                        <span class="sort-label">Sort:</span>
-                        <button class="sort-btn" data-sort="match" onclick="sortRecommendations('ebook', 'match', this)">Score High–Low</button>
-                        <button class="sort-btn" data-sort="score-asc" onclick="sortRecommendations('ebook', 'score-asc', this)">Score Low–High</button>
-                        <button class="sort-btn active" data-sort="count" onclick="sortRecommendations('ebook', 'count', this)">Author Count</button>
-                        <button class="sort-btn" data-sort="alpha" onclick="sortRecommendations('ebook', 'alpha', this)">Author A–Z</button>
-                    `;
-                    
-                    const collapseExpandContainer = document.createElement('div');
-                    collapseExpandContainer.className = 'collapse-expand-container';
-                    
-                    viewToggle.appendChild(sortControls);
-                    viewToggle.appendChild(collapseExpandContainer);
-                    container.appendChild(viewToggle);
-                    
-                    container.collapseExpandContainer = collapseExpandContainer;
+                    installRecommendationToolbar(container, 'ebook', 'count');
                     container.recommendationData = data;
                     container.dataset.currentView = 'author';
-                    container.dataset.sortType = 'count';
                     
+                    if (window.bookpilotResearchEnabled) {
+                        Object.entries(data.cached_research || {}).forEach(([author, research]) => {
+                            authorResearchResults.set(author, research);
+                        });
+                    }
                     renderAuthorView(container, data, 'ebook');
                     const scheduleRanking = window.requestIdleCallback || (callback => setTimeout(callback, 0));
                     scheduleRanking(() => prepareRankedRecommendations(container, data));
@@ -3569,14 +3819,26 @@ a:focus-visible {
                         placeholder: 'Filter authors or titles…',
                         itemSelector: '.recommendation-item',
                         groupSelector: '.author-container',
-                        matchTiers: true
+                        matchTiers: true,
+                        pastReadSupport: true
                     });
+                    const search = container.querySelector('.content-filter input');
+                    search.value = filterState.query;
+                    container.querySelector('.match-filter').value = filterState.match;
+                    if (filterState.collapse) restoreCollapseState(container, filterState.collapse);
+                    if (filterState.sort !== 'count') {
+                        sortRecommendations('ebook', filterState.sort);
+                    }
+                    search.dispatchEvent(new Event('input'));
+                    window.restoreEbookReview?.(content, reviewPosition, 'queue-update');
                 })
                 .catch(err => {
+                    if (generation !== ebookLoadGeneration) return;
                     document.getElementById('ebookContent').classList.remove('loading');
                     document.getElementById('ebookContent').innerHTML = 
                         `<div class="error">Error loading recommendations: ${escapeHtml(err.message)}</div>`;
-                });
+                })
+                .finally(() => { if (generation === ebookLoadGeneration) ebookLoadPending = false; });
         }
         
         // Create Fiction/Non-Fiction section with categories
@@ -3717,20 +3979,14 @@ a:focus-visible {
         }
         
         // Sort recommendations
-        function sortRecommendations(formatType, sortType, button) {
+        function sortRecommendations(formatType, sortType) {
             const content = document.getElementById(`${formatType}Content`);
             const container = content.querySelector('.recommendations-container');
             if (!container) return;
             
-            // Update sort button states
-            container.querySelectorAll('.sort-btn').forEach(btn => {
-                btn.classList.remove('active');
-            });
-            button.classList.add('active');
-            
-            // Store sort preference
+            container.querySelector('[data-recommendation-sort]').value = sortType;
             container.dataset.sortType = sortType;
-            
+
             // Get current view
             const currentView = container.dataset.currentView || 'category';
             const data = container.recommendationData;
@@ -3786,7 +4042,7 @@ a:focus-visible {
         }
 
         function recommendationMatchesFilters(rec, query, matchMode) {
-            const searchableText = [rec.title, rec.author, rec.series_name, rec.score_reason]
+            const searchableText = [rec.title, rec.author, rec.series_name, rec.score_reason, rec.research?.story]
                 .filter(Boolean)
                 .join(' ')
                 .toLocaleLowerCase();
@@ -3794,6 +4050,7 @@ a:focus-visible {
             const tier = rec.interest_tier || 'possible';
             const contentType = rec.content_type || 'trade_book';
             const tierMatches = matchMode === 'all'
+                || (matchMode === 'supported' && rec.read_support?.supported === true)
                 || (matchMode === 'strong' && tier === 'strong')
                 || (matchMode === 'possible' && (tier === 'strong' || tier === 'possible'))
                 || (matchMode === 'trade' && contentType === 'trade_book')
@@ -3971,7 +4228,8 @@ a:focus-visible {
             // Update with current view's collapse states
             const currentState = {
                 categories: {...storedState.categories},
-                authors: {...storedState.authors}
+                authors: {...storedState.authors},
+                series: {...storedState.series}
             };
             
             // Get category collapse states
@@ -3994,6 +4252,10 @@ a:focus-visible {
                 }
             });
             
+            container.querySelectorAll('.recommendation-series').forEach(series => {
+                currentState.series[series.dataset.collapseKey] = !series.open;
+            });
+
             // Store updated state in dataset
             container.dataset.collapseState = JSON.stringify(currentState);
             
@@ -4190,15 +4452,23 @@ a:focus-visible {
                             )
                         );
                         if (!seriesBooks.length) return;
-                        if (seriesBooks.length > 1) {
-                            const seriesHeader = document.createElement('div');
-                            seriesHeader.className = 'series-group-header';
-                            seriesHeader.textContent = `${seriesKey} (${seriesBooks.length} books)`;
-                            authorContent.appendChild(seriesHeader);
-                        }
+                        const series = document.createElement('details');
+                        series.className = 'recommendation-series';
+                        series.dataset.collapseKey = JSON.stringify([author, seriesKey]);
+                        series.open = !collapseState.series?.[series.dataset.collapseKey];
+                        const seriesHeader = document.createElement('summary');
+                        seriesHeader.className = 'series-group-header';
+                        seriesHeader.textContent = `${seriesKey} (${seriesBooks.length} book${seriesBooks.length !== 1 ? 's' : ''})`;
+                        series.appendChild(seriesHeader);
                         seriesBooks.forEach(rec => {
-                            authorContent.appendChild(createRecommendationItem(rec, formatType));
+                            series.appendChild(createRecommendationItem(rec, formatType));
                         });
+                        updateSeriesLibraryTag(series);
+                        series.addEventListener('toggle', () => {
+                            updateSeriesLibraryTag(series);
+                            getCollapseState(container);
+                        });
+                        authorContent.appendChild(series);
                     });
                     standaloneBooks
                         .filter(rec => !container.suppressedRecommendationKeys?.has(
@@ -4210,6 +4480,9 @@ a:focus-visible {
                     authorContent.dataset.rendered = 'true';
                 };
                 authorContainer.renderRecommendations = renderAuthorBooks;
+                if (formatType === 'ebook' && window.bookpilotResearchEnabled) {
+                    installAuthorResearch(authorContainer, authorContent, author, authorActions);
+                }
 
                 authorHeader.onclick = () => {
                     const isCollapsed = authorContent.classList.contains('collapsed');
@@ -4238,6 +4511,9 @@ a:focus-visible {
             });
             
             container.appendChild(authorSection);
+            if (formatType === 'ebook' && window.bookpilotResearchEnabled) {
+                authorSection.querySelectorAll('.author-container').forEach(group=>group.restoreResearch?.());
+            }
             
             // Add hidden authors section at the bottom (collapsed by default)
             if (data.hidden_authors && data.hidden_authors.length > 0) {
@@ -4338,62 +4614,118 @@ a:focus-visible {
         }
         
         // Create a single recommendation item (reusable function)
+        let recommendationLibraryReady = false;
+        BookPilotLibraryActions.checkConnection().then(ready => {
+            recommendationLibraryReady = ready;
+            document.querySelectorAll('[data-recommendation-library-lookup]').forEach(button => button.hidden = !ready);
+        }).catch(() => {});
+
+        function libraryAvailabilityTags(observations) {
+            const labels = {borrow:'Ready to borrow', hold:'Can place hold', not_found:'No match found',
+                unavailable:'Unavailable', unconfirmed:'Match not confirmed', error:'Check failed'};
+            return Object.values(observations || {}).map(item => {
+                const date = item.checked_at ? new Date(item.checked_at).toLocaleDateString() : 'Check date unavailable';
+                return `<span class="library-lookup-tag" data-library-lookup-tag title="${escapeHtml(date)}">${escapeHtml(item.library)} · ${escapeHtml(labels[item.status])}</span>`;
+            }).join('');
+        }
+
+        function libraryLookupTag(check) {
+            if (!check) return '';
+            const date = new Date(check.checked_at).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'});
+            const label = !check.current_libraries ? 'Libraries changed — recheck' : check.status === 'not_found' ? 'Not in library' : check.status === 'found' ? 'Found in library' : 'Library check incomplete';
+            return `<span class="library-lookup-tag" data-library-lookup-tag>${escapeHtml(label)} · Last checked ${escapeHtml(date)}</span>`;
+        }
+
+        function updateSeriesLibraryTag(series) {
+            if (!series) return;
+            const summary = series.querySelector('summary');
+            summary.querySelector('.series-library-tag')?.remove();
+            const books = [...series.querySelectorAll('.recommendation-item')];
+            const notFound = books.filter(book => {
+                const check = book.libraryRecommendation?.library_lookup;
+                return book.dataset.format === 'ebook' && check?.current_libraries && check.status === 'not_found';
+            });
+            if (!notFound.length) return;
+            const tag = document.createElement('span');
+            tag.className = 'library-lookup-tag series-library-tag';
+            tag.textContent = `Not in library · ${notFound.length} of ${books.length} book${books.length !== 1 ? 's' : ''}`;
+            summary.appendChild(tag);
+        }
+
+        function setLibraryCardCollapse(card, check) {
+            if (!card.matches('.recommendation-item') || card.dataset.format !== 'ebook') return;
+            const header = card.querySelector('.recommendation-header');
+            const collapsible = check?.status === 'not_found' && check.current_libraries;
+            card.classList.toggle('library-collapsed', Boolean(collapsible));
+            if (!collapsible) {
+                header.removeAttribute('role'); header.removeAttribute('tabindex'); header.removeAttribute('aria-expanded');
+                return;
+            }
+            header.setAttribute('role', 'button'); header.tabIndex = 0; header.setAttribute('aria-expanded', 'false');
+            if (header.dataset.collapseBound) return;
+            header.dataset.collapseBound = 'true';
+            const toggle = () => {
+                if (header.getAttribute('role') !== 'button') return;
+                card.classList.toggle('library-collapsed');
+                header.setAttribute('aria-expanded', String(!card.classList.contains('library-collapsed')));
+            };
+            header.addEventListener('click', toggle);
+            header.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggle(); }
+            });
+        }
+
         function createRecommendationItem(rec, formatType) {
             const div = document.createElement('div');
             div.className = `recommendation-item`;
+            div.libraryRecommendation = rec;
             div.dataset.title = rec.title;
             div.dataset.author = rec.author;
             div.dataset.format = formatType;
             div.dataset.interestTier = rec.interest_tier || 'possible';
             div.dataset.contentType = rec.content_type || 'trade_book';
+            div.dataset.readSupported = String(rec.read_support?.supported === true);
             
-            const seriesName = rec.series_name || '';
-            const seriesPosition = rec.series_position || null;
+            const series = rec.series_name && (rec.series_position
+                ? `${rec.series_name} #${rec.series_position}` : rec.series_name);
             const bookCount = rec.books_by_author_count || 0;
-            const isThumbsUp = rec.thumbs_up || false;
-            const thumbsUpClass = isThumbsUp ? 'selected' : '';
-            const thumbsUpDisabled = isThumbsUp ? 'disabled' : '';
-            
-            // Format series display: "Series Name #3" or just "Series Name" if no position
-            let seriesDisplay = '';
-            if (seriesName) {
-                if (seriesPosition) {
-                    seriesDisplay = `${seriesName} #${seriesPosition}`;
-                } else {
-                    seriesDisplay = seriesName;
-                }
-            }
-            
+            const matchScore = rec.match_score ?? Math.round((rec.similarity_score || 0) * 100);
+            const availability = libraryAvailabilityTags(rec.library_availability)
+                || (formatType === 'ebook' ? libraryLookupTag(rec.library_lookup) : '');
+
             div.innerHTML = `
                 <div class="recommendation-header">
-                    <div class="recommendation-title">
-                        ${escapeHtml(rec.title)} by ${escapeHtml(rec.author)}
+                    <div class="recommendation-title">${escapeHtml(rec.title)}</div>
+                    <div class="match-badge ${escapeHtml(rec.interest_tier || '')}" title="${escapeHtml(rec.score_reason || '')}">
+                        ${escapeHtml(rec.interest_label || 'Possible match')} · ${escapeHtml(matchScore)}
+                    </div>
+                    ${availability}
+                </div>
+                <div class="recommendation-review-line">
+                    <div class="recommendation-meta-line">
+                        ${escapeHtml(rec.author)} · ${escapeHtml(bookCount)} read${series ? ` · ${escapeHtml(series)}` : ''}
+                        ${rec.read_support?.supported ? ` · ${escapeHtml(rec.read_support.reason)}` : ''}
+                    </div>
+                    <div class="recommendation-actions">
+                        <button type="button" class="action-btn thumbs-up-btn ${rec.thumbs_up ? 'selected' : ''}" data-action="thumbs-up" ${rec.thumbs_up ? 'disabled' : ''}>Save</button>
+                        <button type="button" class="action-btn thumbs-down-btn" data-action="thumbs-down">Pass</button>
+                        <button type="button" class="action-btn already-read-btn" data-action="already-read">Already read</button>
+                        ${formatType === 'ebook' ? `<button type="button" class="action-btn" data-recommendation-library-lookup ${recommendationLibraryReady ? '' : 'hidden'}>${rec.library_lookup ? 'Recheck my libraries' : 'Search my libraries'}</button>` : ''}
+                        <details class="recommendation-more">
+                            <summary>More actions</summary>
+                            <div class="recommendation-more-actions">
+                                <button type="button" class="action-btn non-english-btn" data-action="non-english">Not English</button>
+                                <button type="button" class="action-btn recategorize-btn" data-action="recategorize">Recategorize</button>
+                                <button type="button" class="action-btn duplicate-btn" data-action="duplicate">Mark duplicate</button>
+                            </div>
+                        </details>
                     </div>
                 </div>
-                ${seriesDisplay ? `<div class="recommendation-series">${escapeHtml(seriesDisplay)}</div>` : ''}
-                <div class="match-badge ${escapeHtml(rec.interest_tier || '')}" title="${escapeHtml(rec.score_reason || '')}">${escapeHtml(rec.interest_label || 'Possible match')} · ${escapeHtml(rec.match_score ?? Math.round((rec.similarity_score || 0) * 100))}</div>
-                <div class="recommendation-author-count">You've read ${escapeHtml(bookCount)} book${bookCount !== 1 ? 's' : ''} by ${escapeHtml(rec.author)}</div>
-                <div class="recommendation-actions">
-                    <button class="action-btn thumbs-up-btn ${thumbsUpClass}" data-action="thumbs-up" title="Save" ${thumbsUpDisabled}>
-                        Save
-                    </button>
-                    <button class="action-btn thumbs-down-btn" data-action="thumbs-down" title="Pass">
-                        Pass
-                    </button>
-                    <button class="action-btn already-read-btn" data-action="already-read" title="Already Read">
-                        already read
-                    </button>
-                    <button class="action-btn non-english-btn" data-action="non-english" title="Not English">
-                        not english
-                    </button>
-                    <button class="action-btn recategorize-btn" data-action="recategorize" title="Recategorize">
-                        recategorize
-                    </button>
-                    <button class="action-btn duplicate-btn" data-action="duplicate" title="Mark as duplicate (remove from view)">
-                        duplicate
-                    </button>
-                </div>
+                ${formatType === 'ebook' ? '<div class="saved-library-results" aria-live="polite"></div>' : ''}
             `;
+            setLibraryCardCollapse(div, rec.library_lookup);
+            const libraryButton = div.querySelector('[data-recommendation-library-lookup]');
+            if (libraryButton) libraryButton.addEventListener('click', () => checkSavedBookLibraries(libraryButton));
             
             // Add event listeners
             const thumbsUpBtn = div.querySelector('[data-action="thumbs-up"]');
@@ -4438,6 +4770,7 @@ a:focus-visible {
                 });
             }
             
+            if (window.bookpilotResearchEnabled && rec.research) appendBookResearch(div, rec.research);
             return div;
         }
         
@@ -4634,14 +4967,25 @@ a:focus-visible {
             if (!container) return;
 
             const identity = recommendationIdentityKey(title, author);
-            const matches = rec => recommendationIdentityKey(rec?.title, rec?.author) === identity;
             const data = container.recommendationData;
+            const relatedKeys = new Set([identity]);
+            if (window.bookpilotResearchEnabled && Array.isArray(data?.recommendations)) {
+                const original = data.recommendations.find(rec => recommendationIdentityKey(rec.title, rec.author) === identity);
+                if (original?.research?.work_key) {
+                    const key = JSON.stringify(original.research.work_key);
+                    data.recommendations.filter(rec => JSON.stringify(rec.research?.work_key) === key)
+                        .forEach(rec => relatedKeys.add(recommendationIdentityKey(rec.title, rec.author)));
+                }
+            }
+            const matches = rec => relatedKeys.has(recommendationIdentityKey(rec?.title, rec?.author));
             let removedFromVisibleData = false;
+            let removedCount = 1;
 
             if (Array.isArray(data?.recommendations)) {
                 const previousLength = data.recommendations.length;
                 data.recommendations = data.recommendations.filter(rec => !matches(rec));
                 removedFromVisibleData = data.recommendations.length !== previousLength;
+                removedCount = previousLength - data.recommendations.length;
             } else if (data?.recommendations) {
                 Object.values(data.recommendations).forEach(categoryGroups => {
                     Object.keys(categoryGroups || {}).forEach(category => {
@@ -4658,7 +5002,7 @@ a:focus-visible {
             });
 
             if (removedFromVisibleData && Number.isFinite(data?.total)) {
-                data.total = Math.max(0, data.total - 1);
+                data.total = Math.max(0, data.total - removedCount);
                 const tab = document.querySelector(`.tab[data-tab="${formatType}"]`);
                 if (tab) {
                     tab.dataset.count = data.total;
@@ -4670,7 +5014,7 @@ a:focus-visible {
             // views retain sorted caches. Update/invalidate both so a dismissed
             // book cannot reappear after expanding, filtering, or re-sorting.
             container.suppressedRecommendationKeys ||= new Set();
-            container.suppressedRecommendationKeys.add(identity);
+            relatedKeys.forEach(key => container.suppressedRecommendationKeys.add(key));
             container.querySelectorAll('.author-container').forEach(authorContainer => {
                 if (Array.isArray(authorContainer.authorRecommendations)) {
                     authorContainer.authorRecommendations = authorContainer.authorRecommendations.filter(rec => !matches(rec));
@@ -4847,7 +5191,18 @@ a:focus-visible {
             .then(r => r.json())
             .then(data => {
                 if (data.success) {
-                    // Keep the button green and item visible (don't fade out)
+                    // Saved ebooks leave the undecided queue immediately after confirmation.
+                    if (formatType === 'ebook') {
+                        const reviewRoot = document.getElementById('ebookContent');
+                        const reviewPosition = window.captureEbookReview?.(reviewRoot);
+                        suppressRecommendationInClientState(formatType, title, author);
+                        items.forEach(item => {
+                            if (item.closest('#ebookContent')) item.remove();
+                        });
+                        window.restoreEbookReview?.(reviewRoot, reviewPosition, 'save');
+                        // The queue was updated in place; keep the open review intact.
+                        if (document.getElementById('audiobook').classList.contains('active')) loadAudiobookRecs();
+                    }
                     // Always mark books-to-read for reload (will reload when user switches to that tab)
                     const booksToReadContent = document.getElementById('booksToReadContent');
                     if (booksToReadContent) {
@@ -4949,7 +5304,7 @@ a:focus-visible {
         
         // Handle already read flag
         function handleAlreadyRead(formatType, title, author) {
-            const items = document.querySelectorAll(`.recommendation-item[data-title="${escapeSelector(title)}"][data-author="${escapeSelector(author)}"], .book-item[data-title="${escapeSelector(title)}"][data-author="${escapeSelector(author)}"]`);
+            const items = document.querySelectorAll(`.recommendation-item[data-title="${escapeSelector(title)}"][data-author="${escapeSelector(author)}"], .saved-batch-row[data-title="${escapeSelector(title)}"][data-author="${escapeSelector(author)}"], .book-item[data-title="${escapeSelector(title)}"][data-author="${escapeSelector(author)}"]`);
             const buttons = [];
             
             // Show tap animation immediately
@@ -5077,9 +5432,184 @@ a:focus-visible {
             });
         }
         
+        async function requestLibraryLookup({title, author, format}, libraryHost, recommendationLookup = false) {
+            const response = await fetch(recommendationLookup ? '/api/recommendations/library-lookup' : '/api/books-to-read/library-lookup', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({title, author, format, library_host: libraryHost})
+            });
+            const contentType = response.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                throw new Error(response.status === 404
+                    ? 'The running BookPilot server needs a restart to load library lookup. Refresh this page after restarting.'
+                    : `Library lookup returned an unexpected response (HTTP ${response.status}). Please try again.`);
+            }
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Library lookup failed.');
+            return data;
+        }
+
+        function savedLibraryLookupKey(card, host) {
+            return 'bookpilotSavedLibraryResults:' + JSON.stringify([card.dataset.title, card.dataset.author, card.dataset.format, host]);
+        }
+
+        function restoreSavedBookLibraries(card) {
+            const button = card.querySelector('.saved-library-check button');
+            const select = card.querySelector('.saved-library-select');
+            if (!button || !select) return;
+            try {
+                const host = sessionStorage.getItem(savedLibraryLookupKey(card, null));
+                if (host === null || !Array.from(select.options).some(option => option.value === host)) return;
+                const cached = JSON.parse(sessionStorage.getItem(savedLibraryLookupKey(card, host)));
+                if (Array.isArray(cached?.libraries)) {
+                    select.value = host;
+                    checkSavedBookLibraries(button, {...cached, library_activity: card.savedBook.library_activity});
+                }
+            } catch {}
+        }
+
+        async function checkSavedBookLibraries(button, restored) {
+            const card = button.closest('.recommendation-item, .official-series-book, .saved-batch-row');
+            let output = card.querySelector('.saved-library-results');
+            if (!output) {
+                output = document.createElement('div');
+                output.className = 'saved-library-results';
+                output.setAttribute('aria-live', 'polite');
+                card.appendChild(output);
+            }
+            button.disabled = true;
+            output.textContent = 'Checking your libraries…';
+            try {
+                const recommendationLookup = button.hasAttribute('data-recommendation-library-lookup');
+                const host = card.querySelector('.saved-library-select')?.value || '';
+                const data = restored || await requestLibraryLookup({
+                    title: card.dataset.title, author: card.dataset.author, format: card.dataset.format
+                }, host || undefined, recommendationLookup);
+                if (!restored && card.savedBook) {
+                    try {
+                        sessionStorage.setItem(savedLibraryLookupKey(card, host), JSON.stringify(data));
+                        sessionStorage.setItem(savedLibraryLookupKey(card, null), host);
+                    } catch {}
+                }
+                if (data.library_lookup) {
+                    card.querySelectorAll('[data-library-lookup-tag]').forEach(tag => tag.remove());
+                    card.querySelector('.recommendation-header, .official-series-title').insertAdjacentHTML('beforeend', libraryLookupTag(data.library_lookup));
+                    if (card.libraryRecommendation) card.libraryRecommendation.library_lookup = data.library_lookup;
+                    delete document.getElementById('seriesContent').dataset.loaded;
+                }
+                const e = escapeHtml;
+                const matched = data.libraries.filter(l => l.matches.length);
+                const other = data.libraries.filter(l => !l.matches.length);
+                const activity = data.library_activity;
+                const matchedRows = matched.map(library => library.matches.map(m => {
+                    const matchingActivity = activity && activity.source_id === m.source_id;
+                    const label = matchingActivity ? activity.label : m.available ? 'Available to borrow' : m.holds_count == null ? 'Wait list unknown' : `Wait list · ${m.holds_count} ${m.holds_count === 1 ? 'hold' : 'holds'}`;
+                    const action = activity ? null : m.available ? 'borrow' : m.holdable ? 'hold' : null;
+                    const canRecord = activity?.status !== 'confirmed';
+                    return `<div class="saved-library-row"><div><a href="${e(m.url)}" target="_blank" rel="noopener noreferrer">${e(library.library)} ↗</a><div class="saved-library-muted">${e(m.format === 'audiobook' ? 'Audiobook' : 'Ebook')}</div></div><div class="saved-library-controls"><span class="saved-library-status ${m.available && !matchingActivity ? 'available' : ''}">${e(label)}</span>
+                        ${matchingActivity && activity.status === 'confirmed' && activity.action === 'hold' ? '<button class="action-btn library-action-complete" disabled>Hold placed</button>' : ''}${action || canRecord ? `<form method="post" action="/library-arrivals/items/${m.item_id}/library-action">${action ? `<button class="action-btn library-primary" name="action" value="${action}" aria-label="${action === 'borrow' ? 'Borrow' : 'Place a hold on'} ${e(m.title)} at ${e(library.library)}">${action === 'borrow' ? 'Borrow' : 'Place a hold'}</button>` : ''}${canRecord ? `<button class="action-btn" name="action" value="on-hold" aria-label="Mark ${e(m.title)} already on hold at ${e(library.library)}">Already on hold</button>` : ''}</form>` : ''}</div></div>`;
+                }).join('')).join('');
+                const otherRows = other.map(library => {
+                    const status = library.status === 'error' ? 'Could not check' : library.status === 'unconfirmed' ? 'Match not confirmed' : 'No exact match found';
+                    return `<div class="saved-library-row"><div><span>${e(library.library)}</span><div class="saved-library-muted">${status}</div></div><a href="${e(library.search_url)}" target="_blank" rel="noopener noreferrer">Search ↗</a></div>`;
+                }).join('');
+                output.innerHTML = data.libraries.length
+                    ? `<div class="saved-library-heading">${matched.length ? `Found at ${matched.length} ${matched.length === 1 ? 'library' : 'libraries'}` : 'No confirmed library matches'}</div>${matchedRows}${other.length ? `<details class="saved-library-other"><summary>${matched.length ? 'Other libraries' : 'Library search details'} · ${other.length}</summary>${otherRows}</details>` : ''}${matched.length ? '<p class="saved-library-note">Total holds shown; wait time also depends on copies. Availability is checked again when clicked.</p>' : ''}`
+                    : '<a href="/library-arrivals">Add your libraries in Library arrivals</a> to check availability.';
+                if (!button.classList.contains('saved-inline-action')) button.textContent = 'Refresh library availability';
+                setLibraryCardCollapse(card, data.library_lookup);
+                updateSeriesLibraryTag(card.closest('.recommendation-series'));
+                output.querySelectorAll('form').forEach(form => form.addEventListener('submit', async event => {
+                    event.preventDefault();
+                    const button = event.submitter || form.querySelector('button');
+                    const itemId = Number(form.getAttribute('action').match(/items\/(\d+)/)[1]);
+                    const buttons = Array.from(output.querySelectorAll('button'));
+                    const originalLabel = button.textContent;
+                    let holdPlaced = false;
+                    buttons.forEach(b => b.disabled = true);
+                    const action = button.value;
+                    const pendingLabel = action === 'on-hold' ? 'Marking on hold…' : action === 'hold' ? 'Placing hold…' : 'Borrowing…';
+                    button.textContent = pendingLabel;
+                    button.setAttribute('aria-busy', 'true');
+                    let note = output.querySelector('[role="status"]');
+                    if (!note) { note = document.createElement('p'); note.setAttribute('role','status'); output.prepend(note); }
+                    note.textContent = pendingLabel;
+                    function show(result) {
+                        const feedback = BookPilotLibraryActions.feedback(result, action);
+                        note.textContent = feedback.text;
+                        if (feedback.email || result.outcome === 'uncertain') {
+                            const link = document.createElement('a');
+                            link.href = feedback.email ? '/settings#holdEmailTitle' : '/library-arrivals#library';
+                            link.textContent = feedback.email ? 'Hold notification settings' : 'Library activity';
+                            note.append(' ', link);
+                        }
+                    }
+                    const row = form.closest('.saved-library-row');
+                    try {
+                        const result = action === 'on-hold' ? await BookPilotLibraryActions.recordHold(itemId) : await BookPilotLibraryActions.run(itemId, action);
+                        show(result);
+                        holdPlaced = result.outcome === 'success' && ['hold', 'on-hold'].includes(action);
+                        if (holdPlaced) {
+                            BookPilotLibraryActions.markHoldPlaced(button);
+                            output.querySelectorAll('form').forEach(control => {
+                                if (control !== form) control.hidden = true;
+                            });
+                            form.querySelectorAll('button').forEach(control => {
+                                if (control !== button) control.hidden = true;
+                            });
+                        }
+                        if (result.outcome === 'uncertain') {
+                            output.querySelectorAll('button[value=hold], button[value=borrow]').forEach(control => control.hidden = true);
+                        }
+                        if (['success', 'saved'].includes(result.outcome)) {
+                            if (result.activity) {
+                                row.querySelector('.saved-library-status').textContent = result.activity.label;
+                                output.querySelectorAll('form').forEach(control => control.hidden = !holdPlaced || control !== form);
+                            }
+                            if (recommendationLookup) {
+                                document.getElementById('ebookContent').dataset.loaded = 'false';
+                                delete document.getElementById('audiobookContent').dataset.loaded;
+                                loadEbookRecs();
+                            }
+                            document.getElementById('booksToReadContent').dataset.loaded = 'false';
+                            await loadBooksToRead();
+                        }
+                    } catch (error) { show({outcome:'error',message:error.message}); }
+                    finally {
+                        buttons.forEach(b => b.disabled = false);
+                        if (holdPlaced) BookPilotLibraryActions.markHoldPlaced(button);
+                        else button.textContent = originalLabel;
+                        button.removeAttribute('aria-busy');
+                    }
+                }));
+            } catch (error) { output.textContent = error.message; }
+            finally { button.disabled = false; }
+        }
+
+        window.addEventListener('focus', () => {
+            if (document.getElementById('ebook').classList.contains('active')) loadEbookRecs({ onlyIfMissing: true });
+            if (document.getElementById('audiobook').classList.contains('active')) loadAudiobookRecs();
+            if (window.savedLibraryHandoffPending) {
+                window.savedLibraryHandoffPending = false;
+                loadBooksToRead();
+            }
+        });
+
+        // Preserve author collapse choices while refreshing the saved list.
+        const savedAuthorCollapsed = new Set();
+        let savedBooksSort = localStorage.getItem('bookpilotSavedBooksSort') === 'recent' ? 'recent' : 'grouped';
+        function savedBookStage(book) {
+            return book.library_activity?.label || 'To look up';
+        }
+        function savedBookIsToLookUp(book) {
+            return !book.library_activity;
+        }
+        function compareSavedBookRecency(left, right) {
+            return (Date.parse(right.saved_at || '') || 0) - (Date.parse(left.saved_at || '') || 0)
+                || left.title.localeCompare(right.title) || left.author.localeCompare(right.author);
+        }
         // Load books to read
         function loadBooksToRead() {
-            fetch('/api/books-to-read')
+            return savedLibraryImport.then(() => fetch('/api/books-to-read'))
                 .then(r => {
                     if (!r.ok) {
                         throw new Error(`HTTP error! status: ${r.status}`);
@@ -5100,9 +5630,14 @@ a:focus-visible {
                     content.innerHTML = '';
                     content.dataset.loaded = 'true';
                     content.classList.remove('loading');
+                    const savedBooks = Object.values(data.books || {}).flat().sort(compareSavedBookRecency);
+                    const batchBooks = savedBooks
+                        .filter(book => savedBookIsToLookUp(book) && ['ebook', 'audiobook'].includes(book.format));
+                    savedLibraryBatch.update(data.libraries || [], batchBooks);
+                    savedLibraryAvailability.update(data.libraries || [], savedBooks);
                     
                     if (data.total === 0) {
-                        content.innerHTML = '<p class="empty-state">No books saved yet. Use <strong>Save</strong> on a recommendation to add it here.</p>';
+                        content.innerHTML = '<p class="empty-state">No books saved yet. Save a recommendation or a library arrival to add it here.</p>';
                         return;
                     }
                     
@@ -5130,30 +5665,115 @@ a:focus-visible {
                         }
                     };
                     
-                    Object.entries(data.books).forEach(([author, books]) => {
-                        const authorSection = document.createElement('div');
+                    const readingStages = new Map();
+                    for (const [author, books] of Object.entries(data.books)) {
+                        for (const book of books) {
+                            const stage = savedBookStage(book);
+                            if (!readingStages.has(stage)) readingStages.set(stage, {});
+                            const authors = readingStages.get(stage);
+                            (authors[author] ||= []).push(book);
+                        }
+                    }
+                    for (const stage of ['To look up', 'Hold requested', 'On hold', 'Borrow requested', 'Borrowed']) {
+                        const authors = readingStages.get(stage);
+                        if (!authors) continue;
+                        const stageSection = document.createElement('section');
+                        const headingRow = document.createElement('div');
+                        headingRow.className = 'saved-stage-heading';
+                        const stageHeading = document.createElement('h2');
+                        const count = Object.values(authors).reduce((total, books) => total + books.length, 0);
+                        stageHeading.textContent = `${stage} · ${count}`;
+                        headingRow.appendChild(stageHeading);
+                        if (stage === 'To look up' || stage === 'On hold') {
+                            const controls = document.createElement('div');
+                            controls.className = 'saved-author-controls';
+                            for (const [label, open] of [['Collapse all', false], ['Expand all', true]]) {
+                                const button = document.createElement('button');
+                                button.type = 'button';
+                                button.className = 'action-btn';
+                                button.textContent = label;
+                                button.setAttribute('aria-label', `${label} authors in ${stage}`);
+                                button.addEventListener('click', () => {
+                                    stageSection.querySelectorAll('.books-to-read-author-section').forEach(section => {
+                                        section.open = open;
+                                        if (open) savedAuthorCollapsed.delete(section.dataset.collapseKey);
+                                        else savedAuthorCollapsed.add(section.dataset.collapseKey);
+                                    });
+                                });
+                                controls.appendChild(button);
+                            }
+                            headingRow.appendChild(controls);
+                        }
+                        stageSection.appendChild(headingRow);
+                        Object.entries(authors).forEach(([author, books]) => {
+                        const authorSection = document.createElement('details');
                         authorSection.className = 'books-to-read-author-section';
-                        
+                        const collapseKey = JSON.stringify([stage, author]);
+                        authorSection.dataset.collapseKey = collapseKey;
+                        authorSection.open = !savedAuthorCollapsed.has(collapseKey);
+                        authorSection.addEventListener('toggle', () => {
+                            if (authorSection.open) savedAuthorCollapsed.delete(collapseKey);
+                            else savedAuthorCollapsed.add(collapseKey);
+                        });
+                        const authorToggle = document.createElement('summary');
+                        authorToggle.className = 'saved-author-toggle';
                         const authorHeader = document.createElement('h3');
                         authorHeader.className = 'books-to-read-author';
-                        authorHeader.textContent = author;
-                        authorSection.appendChild(authorHeader);
+                        authorHeader.textContent = `${author} · ${books.length}`;
+                        authorToggle.appendChild(authorHeader);
+                        authorSection.appendChild(authorToggle);
                         
+                        const seriesGroups = new Map();
                         books.forEach(book => {
+                            const key = book.series_name || '';
+                            if (!seriesGroups.has(key)) seriesGroups.set(key, []);
+                            seriesGroups.get(key).push(book);
+                        });
+                        const orderedGroups = [...seriesGroups.entries()].sort(([leftName, left], [rightName, right]) =>
+                            (left[0].series_rank ?? 9999) - (right[0].series_rank ?? 9999)
+                            || (leftName ? 0 : 1) - (rightName ? 0 : 1)
+                            || leftName.localeCompare(rightName));
+                        orderedGroups.forEach(([seriesName, seriesBooks]) => {
+                            let bookContainer = authorSection;
+                            if (seriesName) {
+                                bookContainer = document.createElement('section');
+                                bookContainer.className = 'books-to-read-series';
+                                const heading = document.createElement('h4');
+                                heading.textContent = seriesName;
+                                bookContainer.appendChild(heading);
+                                if (seriesBooks[0].series_summary) {
+                                    const description = document.createElement('details');
+                                    description.className = 'saved-description saved-series-description';
+                                    const toggle = document.createElement('summary');
+                                    toggle.textContent = 'Series summary';
+                                    const summary = document.createElement('p');
+                                    summary.className = 'saved-series-summary';
+                                    summary.textContent = seriesBooks[0].series_summary;
+                                    description.append(toggle, summary);
+                                    bookContainer.appendChild(description);
+                                }
+                                authorSection.appendChild(bookContainer);
+                                seriesBooks.sort((a, b) => (a.series_position ?? 999) - (b.series_position ?? 999)
+                                    || a.title.localeCompare(b.title) || a.format.localeCompare(b.format));
+                            }
+                        seriesBooks.forEach(book => {
                             const div = document.createElement('div');
                             div.className = 'recommendation-item';
+                            div.savedBook = book;
                             div.dataset.title = book.title;
                             div.dataset.author = book.author;
                             div.dataset.format = book.format || 'ebook';
+                            div.dataset.search = `${author} ${seriesName} ${book.series_summary || ''} ${book.title} ${book.story || ''}`;
                             div.innerHTML = `
                                 <div class="recommendation-header">
                                     <div class="recommendation-title">
-                                        ${escapeHtml(book.title)}
-                                        <span class="score">${escapeHtml(book.format)}</span>
+                                        ${book.series_position ? `<span class="saved-book-position">#${escapeHtml(book.series_position)}</span>` : ''}${escapeHtml(book.display_title || book.title)}
                                     </div>
                                 </div>
+                                ${book.library_activity ? `<div class="recommendation-meta">${escapeHtml(book.library_activity.library)} · <a href="/library-arrivals#library">Review library activity</a></div>` : ''}
+                                ${book.library_activity?.status !== 'confirmed' && ['ebook', 'audiobook'].includes(book.format) ? `<div class="saved-library-check"><button type="button" class="action-btn" onclick="checkSavedBookLibraries(this)">Check my libraries</button><select class="saved-library-select" aria-label="Library to check for ${escapeHtml(book.title)}"><option value="">All my libraries</option>${(data.libraries || []).map(library => `<option value="${escapeHtml(library.host)}">${escapeHtml(library.name)}</option>`).join('')}</select></div><div class="saved-library-results" aria-live="polite"></div>` : ''}
                                 ${book.category ? `<div class="recommendation-meta">${escapeHtml(book.category)}</div>` : ''}
-                                ${book.reason ? `<div class="recommendation-meta">${escapeHtml(book.reason)}</div>` : ''}
+                                ${book.story || book.research?.story || book.reason ? `<details class="saved-description saved-book-description"><summary>Book description</summary><p class="saved-book-story">${escapeHtml(book.story || book.research?.story || book.reason)}</p>${!book.story && book.research?.source ? `<a href="${escapeHtml(book.research.source)}" target="_blank" rel="noopener noreferrer">${escapeHtml(book.research.provider || 'Research source')}</a>` : ''}</details>` : ''}
                                 <div class="recommendation-actions">
                                     <button class="action-btn thumbs-up-btn selected" data-action="thumbs-up" data-title="${escapeHtml(book.title)}" data-author="${escapeHtml(book.author)}" title="Save" disabled>
                                         Save
@@ -5166,34 +5786,111 @@ a:focus-visible {
                                     </button>
                                 </div>
                             `;
-                            authorSection.appendChild(div);
+                            bookContainer.appendChild(div);
+                            restoreSavedBookLibraries(div);
+                        });
                         });
                         
-                        content.appendChild(authorSection);
-                    });
+                        stageSection.appendChild(authorSection);
+                        });
+                        content.appendChild(stageSection);
+                    }
+
+                    if (savedBooksSort === 'recent') {
+                        const cards = [...content.querySelectorAll('.recommendation-item')]
+                            .filter(card => savedBookIsToLookUp(card.savedBook));
+                        cards.sort((left, right) => compareSavedBookRecency(left.savedBook, right.savedBook));
+                        content.replaceChildren(...cards);
+                        if (!cards.length) {
+                            content.innerHTML = '<p class="empty-state">No saved books to look up.</p>';
+                        }
+                        cards.forEach(card => {
+                            const book = card.savedBook;
+                            const meta = document.createElement('div');
+                            meta.className = 'recommendation-meta';
+                            meta.textContent = `${book.author} · ${book.library_activity?.label || 'To look up'}`;
+                            card.querySelector('.recommendation-header').after(meta);
+                        });
+                    }
 
                     const savedToolbar = document.createElement('div');
                     savedToolbar.className = 'view-toggle';
+                    const sortControls = document.createElement('div');
+                    sortControls.className = 'sort-controls';
+                    sortControls.setAttribute('role', 'group');
+                    sortControls.setAttribute('aria-label', 'Sort saved books');
+                    const sortLabel = document.createElement('span');
+                    sortLabel.className = 'sort-label';
+                    sortLabel.textContent = 'Sort:';
+                    sortControls.appendChild(sortLabel);
+                    for (const [value, label] of [['grouped', 'Library status, author, and series'], ['recent', 'Most recently added']]) {
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.className = `sort-btn${savedBooksSort === value ? ' active' : ''}`;
+                        button.textContent = label;
+                        button.setAttribute('aria-pressed', String(savedBooksSort === value));
+                        button.addEventListener('click', () => {
+                            if (savedBooksSort === value) return;
+                            savedBooksSort = value;
+                            localStorage.setItem('bookpilotSavedBooksSort', value);
+                            loadBooksToRead();
+                        });
+                        sortControls.appendChild(button);
+                    }
+                    savedToolbar.appendChild(sortControls);
                     content.insertBefore(savedToolbar, content.firstChild);
                     installContentFilter(content, {
                         toolbar: savedToolbar,
                         label: 'Filter saved books',
                         placeholder: 'Filter saved books or authors…',
                         itemSelector: '.recommendation-item',
-                        groupSelector: '.books-to-read-author-section'
+                        groupSelector: '.books-to-read-series, .books-to-read-author-section'
                     });
                 })
                 .catch(err => {
+                    const grouped = document.getElementById('saved-books-grouped');
+                    grouped.closest('#saved-library-availability').hidden = false;
+                    grouped.hidden = false;
+                    grouped.open = true;
                     document.getElementById('booksToReadContent').classList.remove('loading');
-                    document.getElementById('booksToReadContent').innerHTML = 
+                    document.getElementById('booksToReadContent').innerHTML =
                         `<div class="error">Error loading books: ${escapeHtml(err.message)}</div>`;
                 });
         }
         
-        // Restore the selected Series sub-view and load only that view.
-        showSeriesView(localStorage.getItem('bookpilotSeriesView') || 'progress', {remember: false});
+        const savedLibraryImport = importSavedLibraryBatch().then(result => {
+            if (result) document.getElementById('saved-library-import-status').textContent =
+                `Imported ${result.imported} earlier library checks.`;
+        }).catch(error => {
+            document.getElementById('saved-library-import-status').textContent = error.message;
+        });
+        const savedLibraryBatch = createSavedLibraryBatch(
+            document.getElementById('saved-library-batch'), requestLibraryLookup, loadBooksToRead
+        );
+
+        const savedLibraryAvailability = createSavedLibraryAvailability(
+            document.getElementById('saved-library-availability'), savedLibraryBatch, loadBooksToRead,
+            checkSavedBookLibraries, handleAlreadyRead
+        );
+
+        // Restore the selected Series sub-view without loading a hidden panel.
+        showSeriesView(localStorage.getItem('bookpilotSeriesView') || 'progress', {
+            remember: false,
+            load: !['ebook', 'audiobook', 'books-to-read'].includes(location.hash.slice(1)),
+        });
         pollSeriesReconciliationJob();
         pollSeriesEnrichmentJob();
+        // Links from Library arrivals can open the intended BookPilot view.
+        function openLinkedTab() {
+            const tab = location.hash.slice(1) || 'series';
+            if (['series', 'audiobook', 'ebook', 'books-to-read'].includes(tab)) showTab(tab);
+        }
+        openLinkedTab();
+        window.addEventListener('hashchange', openLinkedTab);
+        window.addEventListener('popstate', openLinkedTab);
+        const headerUpdate = new URLSearchParams(location.search).get('update');
+        if (headerUpdate === 'recent') showLibraryConfirmation('recent');
+        else if (headerUpdate === 'menu') setUpdateMenuOpen(true);
     </script>
 </body>
 </html>

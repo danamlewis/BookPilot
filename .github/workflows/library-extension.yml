@@ -1,0 +1,45 @@
+name: Library extension release checks
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'browser-extension/**'
+      - 'scripts/build_library_extension.py'
+      - 'tests/test_library_extension.cjs'
+      - 'tests/test_extension_release.py'
+      - '.github/workflows/library-extension.yml'
+  pull_request:
+    paths:
+      - 'browser-extension/**'
+      - 'scripts/build_library_extension.py'
+      - 'tests/test_library_extension.cjs'
+      - 'tests/test_extension_release.py'
+      - '.github/workflows/library-extension.yml'
+permissions:
+  contents: read
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: browser-extension/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: npm ci --prefix browser-extension --ignore-scripts
+      - run: node tests/test_library_extension.cjs
+      - run: python -m unittest tests.test_extension_release
+      - run: python scripts/build_library_extension.py --lint
+        env:
+          NO_UPDATE_NOTIFIER: '1'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bookpilot-library-actions-mozilla-upload
+          path: |
+            outputs/releases/*-unsigned.zip
+            outputs/releases/*.sha256
+          if-no-files-found: error

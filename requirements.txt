@@ -1,5 +1,8 @@
 requests>=2.31.0
 pandas>=2.0.0
+numpy>=1.24.0
 sqlalchemy>=2.0.0
 flask>=3.0.0
 python-dateutil>=2.8.0
+waitress>=3.0.2,<4
+lingua-language-detector>=2.1,<3

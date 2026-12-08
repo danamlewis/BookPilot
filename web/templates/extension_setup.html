@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Library extension setup · BookPilot</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5fa;color:#221d2b;font:16px/1.6 system-ui}header{background:#49306b;color:white;padding:25px max(24px,calc((100vw - 900px)/2))}header h1{margin:0;font-size:28px}main{max-width:948px;margin:28px auto;padding:0 24px 48px}a{color:#6d3fd1}.panel{background:white;border:1px solid #e7e3ec;border-radius:16px;padding:24px;margin:18px 0}h2{font-size:22px;margin:0 0 12px}.badge{background:#f3effb;padding:14px;border-radius:10px}.button{display:inline-block;background:#6d3fd1;color:white;padding:10px 16px;border-radius:10px;text-decoration:none}.muted{color:#6b6474;font-size:14px}li{margin:12px 0}code{overflow-wrap:anywhere;font-size:13px}.note{border-left:4px solid #6d3fd1;padding-left:14px}
+</style></head><body><header><h1>BookPilot · Library extension setup</h1></header><main><a href="/library-arrivals">← Back to Library arrivals</a>
+<section class="panel"><h2>Your connection</h2><p id="connection" class="badge" role="status">Checking this browser…</p><p>Use this page in Firefox. Library buttons use the signed-in sessions in the same Firefox profile. In the extension toolbar popup, connect each library, then use <strong>Check sign-in</strong> to check its session.</p><p class="muted">Firefox desktop 140 or newer · local BookPilot on port 5000</p></section>
+<section class="panel">
+<h2>Install BookPilot Library Actions</h2>
+<p><a class="button" href="https://addons.mozilla.org/firefox/addon/bookpilot-library-actions/" target="_blank" rel="noopener">Open Firefox Add-ons</a></p>
+<ol><li>On the listing, choose <strong>Add to Firefox</strong> and review the permissions.</li>
+<li>In BookPilot’s Library arrivals, add your library’s public OverDrive URL.</li>
+<li>Open BookPilot Library Actions in the Firefox toolbar. Choose <strong>Connect library</strong>, sign in at your library, and choose <strong>Check sign-in</strong>.</li>
+<li>Refresh BookPilot to use <strong>Borrow</strong> and <strong>Place hold</strong>.</li></ol>
+<p>If the listing is unavailable, open a book’s library link to borrow it or place a hold.</p>
+</section>
+<section class="panel"><h2>Data and startup</h2><p>The extension uses your library session and configured hold email only with the selected library. It sends action results to your local BookPilot server. It has no analytics or developer-operated server. <a href="/library-arrivals/extension/privacy">Read the privacy disclosure</a>.</p><p>BookPilot can run automatically when you log into your Mac using its startup helper. Weekly collection runs while the server is running; library transactions still require your click.</p><p class="muted">Logs: <code>data/logs/server.stdout.log</code> and <code>data/logs/server.stderr.log</code>. Moving the project or changing its virtual environment requires reinstalling the startup service.</p></section></main><script src="/static/library-actions.js"></script><script>
+BookPilotLibraryActions.getConnection().then(info=>{
+ const target=document.getElementById('connection');
+ if(!info.ready){target.textContent='No extension connected in this browser. Complete the installation steps below, then refresh this page in Firefox.';return;}
+ const version=info.version?`Version ${info.version}`:'Connected extension (version not reported by the older prototype)';
+ const type=info.installation==='development'?' · development installation':info.installation==='normal'?' · normal installation':' · installation type not reported';
+ target.textContent=version+type+'. Library buttons are connected.';
+});
+</script></body></html>

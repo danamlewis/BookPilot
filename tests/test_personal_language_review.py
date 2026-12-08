@@ -27,13 +27,18 @@ class PersonalLanguageReviewTests(unittest.TestCase):
         self.session.close()
         self.engine.dispose()
 
-    def test_exact_flagged_title_is_high_confidence(self):
+    def test_exact_flagged_title_requires_edition_verification(self):
         model = PersonalLanguageModel(
             [("Author", "El ejemplo desconocido")],
             ["An English Counterexample"],
         )
         result = model.assess("El ejemplo desconocido")
-        self.assertEqual(result.confidence, "high")
+        self.assertEqual(result.confidence, "medium")
+
+    def test_english_title_does_not_inherit_a_foreign_edition_flag(self):
+        model = PersonalLanguageModel([("Author", "To Die For")], [])
+        self.assertEqual(model.assess("To Die For").confidence, "medium")
+        self.assertEqual(model.assess("To Die For (French Edition)").confidence, "high")
 
     def test_ambiguous_english_die_is_not_high_confidence(self):
         examples = [
@@ -99,11 +104,11 @@ class PersonalLanguageReviewTests(unittest.TestCase):
         self.session.add_all([
             Book(title="An English Counterexample", author="English Author", format="ebook"),
             Recommendation(
-                title="El ejemplo desconocido", author="Training Author", format="ebook",
+                title="El libro perdido", author="Training Author", format="ebook",
                 non_english=True, language_flag_source="manual",
             ),
             AuthorCatalogBook(
-                author_id=author.id, title="El ejemplo desconocido", is_read=False,
+                author_id=author.id, title="El libro perdido", is_read=False,
             ),
         ])
         self.session.commit()
@@ -117,10 +122,26 @@ class PersonalLanguageReviewTests(unittest.TestCase):
         self.assertEqual(result["high_count"], 1)
         self.assertEqual(result["catalog_rows_deleted"], 1)
         suppression = self.session.query(Recommendation).filter_by(
-            author="Catalog Author", title="El ejemplo desconocido"
+            author="Catalog Author", title="El libro perdido"
         ).one()
         self.assertTrue(suppression.non_english)
         self.assertEqual(suppression.language_flag_source, "personalized_high")
+
+    def test_automatic_title_filter_respects_english_keep(self):
+        author = Author(name="Writer", normalized_name="Writer")
+        self.session.add(author)
+        self.session.flush()
+        self.session.add_all([
+            AuthorCatalogBook(author_id=author.id, title="De nieuwkomer", is_read=False),
+            AuthorCatalogBook(author_id=author.id, title="Kalbimin Gercegi", is_read=False),
+            Recommendation(title="De nieuwkomer", author="Writer", format="catalog",
+                           non_english=False, language_flag_source="review_english"),
+        ])
+        self.session.commit()
+        with tempfile.TemporaryDirectory() as directory:
+            result = run_personalized_language_cleanup(self.session, report_directory=directory)
+        self.assertEqual(result['catalog_rows_deleted'], 1)
+        self.assertEqual([b.title for b in self.session.query(AuthorCatalogBook)], ["De nieuwkomer"])
 
     def test_medium_confidence_candidate_is_report_only(self):
         author = Author(name="Review Author", normalized_name="Review Author")
@@ -157,9 +178,9 @@ class PersonalLanguageReviewTests(unittest.TestCase):
         self.session.add_all([
             Book(title="An English Audiobook", author="Example Author", format="audiobook"),
             Book(title="An English Ebook", author="Example Author", format="ebook"),
-            AuthorCatalogBook(author_id=author.id, title="El ejemplo desconocido", is_read=False),
+            AuthorCatalogBook(author_id=author.id, title="El libro perdido", is_read=False),
             Recommendation(
-                title="El ejemplo desconocido",
+                title="El libro perdido",
                 author="Training Author",
                 format="ebook",
                 non_english=True,
@@ -168,7 +189,7 @@ class PersonalLanguageReviewTests(unittest.TestCase):
         self.session.commit()
 
         model = PersonalLanguageModel(
-            [("Training Author", "El ejemplo desconocido")],
+            [("Training Author", "El libro perdido")],
             ["An English Audiobook", "An English Ebook"],
         )
         candidates = collect_candidates(self.session, model)
@@ -177,8 +198,8 @@ class PersonalLanguageReviewTests(unittest.TestCase):
         audio_titles = {item["title"] for item in recommend_audiobooks(self.session)}
         ebook_groups = recommend_new_books(self.session)
         ebook_titles = {item["title"] for group in ebook_groups.values() for item in group}
-        self.assertNotIn("El ejemplo desconocido", audio_titles)
-        self.assertNotIn("El ejemplo desconocido", ebook_titles)
+        self.assertNotIn("El libro perdido", audio_titles)
+        self.assertNotIn("El libro perdido", ebook_titles)
 
         deleted = delete_catalog_candidates(self.session, candidates)
         self.assertEqual(deleted, 1)

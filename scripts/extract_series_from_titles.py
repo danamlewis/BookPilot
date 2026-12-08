@@ -4,7 +4,7 @@ Extract series information from existing catalog book titles.
 
 This script processes all AuthorCatalogBook records and extracts series name
 and position from titles that contain series information in parentheses,
-e.g., "What Comes My Way (Brookstone Brides Book #3)".
+e.g., "Return to Ember Quay (The Lantern Quays Book #3)".
 
 It updates the database records with the extracted series information.
 """
@@ -44,7 +44,7 @@ def extract_series_from_title(title: str) -> tuple:
         paren_content = paren_match.group(1)
         
         # Look for "Book #N" or "#N" or "Book N" pattern
-        # Examples: "Brookstone Brides Book #3", "Brookstone Brides #3", "Series Name, Book 3"
+        # Examples: "The Lantern Quays Book #3", "The Lantern Quays #3", "Series Name, Book 3"
         book_pattern = re.search(r'(.+?)(?:\s+Book)?\s*#?\s*(\d+)', paren_content, re.IGNORECASE)
         if book_pattern:
             # Extract series name (everything before "Book #N" or "#N")

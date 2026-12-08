@@ -29,6 +29,11 @@ def is_automatic_cleanup_match(assessment) -> bool:
 
 
 def _assessment(first, second):
+    if (first.series_name and first.series_name == second.series_name and
+            first.series_position and second.series_position and first.series_position != second.series_position):
+        from .within_author import DuplicateAssessment
+        return DuplicateAssessment('never', 99, ('conflicting_series_positions',),
+                                   'Different series positions remain separate.', 0, 0, '', '')
     return assess_duplicate_pair(
         first.title,
         second.title,
@@ -36,6 +41,8 @@ def _assessment(first, second):
         isbn_b=second.isbn,
         work_key_a=first.open_library_key,
         work_key_b=second.open_library_key,
+        series_name_a=first.series_name,
+        series_name_b=second.series_name,
     )
 
 
@@ -104,6 +111,7 @@ def find_automatic_components(
 
 
 def _merge_component(session, books: Sequence[AuthorCatalogBook]) -> dict:
+    from .aliases import remember
     keeper = choose_keeper(books)
     keeper.title = choose_display_title(books)
     removed = [book for book in books if book.id != keeper.id]
@@ -129,18 +137,14 @@ def _merge_component(session, books: Sequence[AuthorCatalogBook]) -> dict:
         keeper.format_available = sorted(formats)[0]
     keeper.is_read = any(bool(book.is_read) for book in books)
 
+    remember(session, keeper, books)
     removed_ids = [book.id for book in removed]
     if removed_ids:
+        # Recommendation titles are feedback identities. Rewriting aliases can
+        # collide with an existing decision for the surviving title.
         session.query(Recommendation).filter(
             Recommendation.catalog_book_id.in_(removed_ids)
-        ).update(
-            {
-                Recommendation.catalog_book_id: keeper.id,
-                Recommendation.title: keeper.title,
-                Recommendation.isbn: keeper.isbn,
-            },
-            synchronize_session=False,
-        )
+        ).update({Recommendation.catalog_book_id: keeper.id}, synchronize_session=False)
         for book in removed:
             session.delete(book)
     return {

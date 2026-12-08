@@ -111,7 +111,9 @@ def cmd_catalog(args):
     result = fetch_all_author_catalogs(session, force_refresh=args.force,
                                        only_recent=args.only_recent,
                                        recent_years=args.recent_years,
-                                       auto_cleanup=args.auto_cleanup)
+                                       auto_cleanup=args.auto_cleanup,
+                                       discovery_mode=args.discovery_mode,
+                                       ignore_recent_check=args.check_now)
     
     if result.get('stopped_early'):
         print(f"\n⚠️  Catalog fetch stopped early due to errors!")
@@ -519,6 +521,10 @@ def main():
                               help='Only fetch books published in the last N years for existing authors (authors that already have catalog books)')
     catalog_parser.add_argument('--recent-years', type=int, default=3,
                               help='Number of years to look back for recent books (default: 3, only used with --only-recent). Examples: --recent-years 1 for last year, --recent-years 3 for last 3 years')
+    catalog_parser.add_argument('--discovery-mode', choices=['full', 'search'], default='full',
+                              help='Full author lists (default) or fast recent-release search with --only-recent')
+    catalog_parser.add_argument('--check-now', action='store_true',
+                              help='Ignore recent-check dates without forcing a full refresh')
     catalog_parser.add_argument('--auto-cleanup', action='store_true',
                               help='Automatically run cleanup (remove non-English books and duplicates) after catalog fetch completes')
     catalog_parser.add_argument('--yes', action='store_true',

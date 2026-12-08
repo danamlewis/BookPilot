@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.models import Author, AuthorCatalogBook, Book, get_session, init_db
 from src.preference_scoring import build_preference_profile, score_catalog_item
 from src.recommend import recommend_new_books
+from src.ebook_feedback import build_ebook_feedback, apply_ebook_feedback
 
 
 def flatten(groups):
@@ -33,11 +34,17 @@ def main() -> int:
             needle = args.author.casefold()
             authors = [author for author in session.query(Author).all() if needle in author.name.casefold()]
             profile = build_preference_profile(session)
+            feedback_profile = build_ebook_feedback(session)
             items = []
             for author in authors:
                 read_count = session.query(Book).filter_by(author=author.normalized_name).count()
                 for book in session.query(AuthorCatalogBook).filter_by(author_id=author.id, is_read=False).all():
                     score = score_catalog_item(profile, book, read_count)
+                    score = apply_ebook_feedback(feedback_profile, {
+                        'title': book.title, 'author': author.name,
+                        'description': book.description or '', 'categories': book.categories or '',
+                        'series': book.series_name or '',
+                    }, score)
                     items.append({"author": author.name, "title": book.title, **score})
         else:
             items = flatten(recommend_new_books(session))

@@ -27,6 +27,8 @@ def get_training_examples(session):
 
 
 def collect_candidates(session, model, author_filter=None, catalog_book_ids=None):
+    english_keys = {(r.author.casefold(), normalize_language_title(r.title))
+                    for r in session.query(Recommendation).filter_by(language_flag_source='review_english').all()}
     flagged_keys = {
         (rec.author.casefold(), normalize_language_title(rec.title))
         for rec in session.query(Recommendation).filter(Recommendation.non_english.is_(True)).all()
@@ -40,14 +42,17 @@ def collect_candidates(session, model, author_filter=None, catalog_book_ids=None
     if catalog_book_ids is not None:
         query = query.filter(AuthorCatalogBook.id.in_(catalog_book_ids))
 
+    from .language_evidence import CachedLanguageEvidence
+    evidence = CachedLanguageEvidence()
     candidates = []
     seen = set()
     for catalog_book, author in query.all():
         key = (author.name.casefold(), normalize_language_title(catalog_book.title))
-        if not key[1] or key in seen or key in flagged_keys:
+        if not key[1] or key in seen or key in flagged_keys or key in english_keys:
             continue
         seen.add(key)
-        assessment = model.assess(catalog_book.title)
+        assessment = model.assess(catalog_book.title, edition_languages=evidence.codes(
+            catalog_book.title, catalog_book.isbn, catalog_book.open_library_key))
         if assessment.confidence == "none":
             continue
         candidates.append({

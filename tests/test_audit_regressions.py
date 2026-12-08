@@ -80,8 +80,9 @@ class AuditRegressionTests(unittest.TestCase):
         self.assertEqual(result["total_series"], 4)
         self.assertEqual(result["total_standalone"], 1)
         self.assertNotIn("standalone_books", result)
-        # Includes metadata lookups for ignored series and Hardcover enrichment.
-        self.assertLessEqual(len(statements), 6)
+        # Includes constant metadata lookups for ignored series, reviewed stories,
+        # and Hardcover enrichment, with no per-author queries.
+        self.assertLessEqual(len(statements), 7)
 
     def test_single_author_series_analysis_handles_a_missing_normalized_name(self):
         author = Author(name="Display Author", normalized_name="Display Author")

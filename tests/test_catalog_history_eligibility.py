@@ -162,8 +162,8 @@ class CatalogHistoryEligibilityTests(unittest.TestCase):
 
     def test_batch_skips_company_credit_backed_by_legal_publisher_name(self):
         company = Author(
-            name="Innovative Language Learning",
-            normalized_name="Innovative Language Learning",
+            name="Example Language Learning",
+            normalized_name="Example Language Learning",
         )
         person = Author(name="Example Writer", normalized_name="Example Writer")
         self.session.add_all([company, person])
@@ -171,8 +171,8 @@ class CatalogHistoryEligibilityTests(unittest.TestCase):
         self.session.add_all([
             Book(
                 title="A Language Course",
-                author="Innovative Language Learning",
-                publisher="Innovative Language Learning, LLC",
+                author="Example Language Learning",
+                publisher="Example Language Learning, LLC",
                 format="ebook",
             ),
             Book(

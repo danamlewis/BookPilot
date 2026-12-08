@@ -2,13 +2,24 @@
 from collections import defaultdict
 from datetime import datetime, timezone
 import json
+import re
 from typing import List, Dict
 from sqlalchemy.orm import Session
 from sqlalchemy import func, or_
 from .models import Author, AuthorCatalogBook, Series, Book, Recommendation, SystemMetadata
+from .history_crosscheck import normalize_work_title
 
 
 PROGRESS_IGNORED_METADATA_KEY = "series_progress_ignored"
+
+
+def _series_work_title(title, series_name):
+    """Ignore a verified series label and library-style trailing article."""
+    title = re.sub(r'\s*\(' + re.escape(series_name) + r'\)\s*$', '', title or '', flags=re.I)
+    article = re.search(r',\s*(a|an|the)\s*$', title, flags=re.I)
+    if article:
+        title = article[1] + ' ' + title[:article.start()]
+    return normalize_work_title(title)
 
 
 def load_ignored_progress_series(session: Session) -> List[Dict]:
@@ -72,27 +83,33 @@ def _analyze_author_series_rows(author: Author, catalog_books, recommendation_ro
         rec for rec in recommendation_rows
         if rec.author and rec.author.casefold().strip() in author_keys
     ]
+    series_names = {book.series_name for book in catalog_books if book.series_name}
     already_read_set = {
-        rec.title.casefold().strip()
+        _series_work_title(rec.title, series_name)
         for rec in author_recs
+        for series_name in series_names
         if rec.title and rec.already_read
     }
     filtered_set = {
-        rec.title.casefold().strip()
+        _series_work_title(rec.title, series_name)
         for rec in author_recs
+        for series_name in series_names
         if rec.title and (rec.thumbs_down or rec.duplicate or rec.non_english)
     }
 
     series_dict = {}
+    editions = defaultdict(list)
     for book in catalog_books:
         if not book.series_name:
             continue
-        data = series_dict.setdefault(book.series_name, {
+        editions[(book.series_name, _series_work_title(book.title, book.series_name))].append(book)
+    for (series_name, title_key), copies in editions.items():
+        book = min(copies, key=lambda row: (row.series_position is None, row.id or 0))
+        data = series_dict.setdefault(series_name, {
             'books': [], 'read_books': [], 'unread_books': []
         })
         data['books'].append(book)
-        title_key = (book.title or '').casefold().strip()
-        if book.is_read or title_key in already_read_set:
+        if any(copy.is_read for copy in copies) or title_key in already_read_set:
             data['read_books'].append(book)
         elif title_key not in filtered_set:
             data['unread_books'].append(book)
@@ -253,6 +270,8 @@ def analyze_all_series(
         if (series['author'].casefold().strip(), series['series_name'].casefold().strip()) not in ignored_keys
     ]
     enrichment = {}
+    from .curated_series import attach_series_summaries
+    attach_series_summaries(db_session, {'series': all_series})
     if include_enrichment:
         from .series_enrichment import (
             apply_enrichment,

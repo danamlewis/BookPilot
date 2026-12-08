@@ -85,7 +85,7 @@ class PreferenceProfile:
     max_token_weight: float
 
 
-def build_preference_profile(db_session: Session) -> PreferenceProfile:
+def build_preference_profile(db_session: Session, exclude_saved_keys=None) -> PreferenceProfile:
     """Build a reusable profile from local reading history and explicit saves."""
     weights: Counter = Counter()
 
@@ -104,6 +104,10 @@ def build_preference_profile(db_session: Session) -> PreferenceProfile:
     saved_tokens: Set[str] = set()
     saved = db_session.query(Recommendation).filter(Recommendation.thumbs_up == True).all()
     for item in saved:
+        if exclude_saved_keys:
+            from .library_activity import work_key
+            if work_key(item.title, item.author) in exclude_saved_keys:
+                continue
         item_tokens = tokenize(item.title) | tokenize(item.category)
         saved_tokens.update(item_tokens)
         for token in item_tokens:

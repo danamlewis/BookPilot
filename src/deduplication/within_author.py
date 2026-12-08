@@ -82,6 +82,18 @@ def normalize_title(title: str, *, remove_article: bool = False, remove_boilerpl
     return text
 
 
+def work_title(title: str, series_name: Optional[str] = None) -> str:
+    """Remove recognized trailing series labels, retaining substantive subtitles."""
+    def label(match):
+        value = match.group(1)
+        if re.search(r'\b(?:collection|omnibus|pack|set|preview|extract|stories|novellas?|abridged)\b|\d\s*[-–/]\s*\d', value, re.I):
+            return match.group(0)
+        explicit = re.search(r'\bbook\s*#?\s*\d+|#\s*\d+|\bseries\b', value, re.I)
+        known = series_name and normalize_title(value, remove_article=True) == normalize_title(series_name, remove_article=True)
+        return '' if explicit or known else match.group(0)
+    return normalize_title(re.sub(r'\s*\(([^()]*)\)\s*$', label, title or ''), remove_article=True)
+
+
 def title_tokens(title: str) -> set[str]:
     return {token for token in normalize_title(title).split() if token not in GENERIC_TOKENS}
 
@@ -151,6 +163,8 @@ def assess_duplicate_pair(
     isbn_b: Optional[str] = None,
     work_key_a: Optional[str] = None,
     work_key_b: Optional[str] = None,
+    series_name_a: Optional[str] = None,
+    series_name_b: Optional[str] = None,
 ) -> DuplicateAssessment:
     """Classify one same-author pair as auto, review, never, or unrelated."""
     normal_a = normalize_title(title_a)
@@ -191,6 +205,17 @@ def assess_duplicate_pair(
         return DuplicateAssessment(
             "never", 98, ("contrasting_substantive_terms",),
             "The titles contain contrasting substantive terms and represent different works.",
+            similarity, jaccard, normal_a, normal_b,
+        )
+
+    work_a, work_b = work_title(title_a, series_name_a or series_name_b), work_title(title_b, series_name_b or series_name_a)
+    if work_a and work_a == work_b and (normal_a != normal_b) and not (
+        COMPOSITE_RE.search(title_a or '') or COMPOSITE_RE.search(title_b or '')
+    ) and (work_title(title_a) != article_a or work_title(title_b) != article_b or
+           series_name_a or series_name_b):
+        return DuplicateAssessment(
+            "auto", 97, ("same_title_with_series_annotation",),
+            "Work titles agree after recognized series labels are removed.",
             similarity, jaccard, normal_a, normal_b,
         )
 

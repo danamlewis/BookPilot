@@ -1,7 +1,7 @@
 """BookPilot Web Interface - MVP"""
 import csv
 import os
-from flask import Flask, render_template, jsonify, request, g
+from flask import Flask, render_template, jsonify, request, g, redirect
 from pathlib import Path
 import sys
 import tempfile
@@ -14,7 +14,7 @@ from sqlalchemy.exc import OperationalError
 # Add parent directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from src.models import init_db, get_session, SystemMetadata, Book, Author, Recommendation, migrate_database
+from src.models import init_db, get_session, SystemMetadata, Book, Author, Recommendation, ArrivalSource, migrate_database
 from src.local_env import load_local_env
 from src.ingest import ingest_csv
 from src.catalog import fetch_all_author_catalogs
@@ -48,6 +48,8 @@ from src.recommend import recommend_audiobooks, recommend_new_books
 from datetime import datetime
 from werkzeug.utils import secure_filename
 from web.jobs import JobAlreadyRunning, JobManager
+from src.library_activity import active_library_activity, serialize_activity, work_key
+from src.curated_series import attach_saved_series
 
 
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -57,6 +59,7 @@ app = Flask(__name__)
 app.config['SECRET_KEY'] = 'bookpilot-dev'  # Flask expects this; this app does not use Flask sessions or login
 app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024
 app.config['HARDCOVER_API_TOKEN'] = os.environ.get('HARDCOVER_API_TOKEN', '')
+app.config['PERSONAL_ARRIVAL_FILTERS'] = os.environ.get('BOOKPILOT_PERSONAL_ARRIVAL_FILTERS') == '1'
 
 DB_PATH = PROJECT_ROOT / 'data' / 'bookpilot.db'
 JOB_MANAGER = JobManager()
@@ -144,6 +147,8 @@ def _upsert_recommendation(
     format_type,
     insert_values,
     update_values,
+    related_updates=None,
+    additional_statements=None,
 ):
     """Atomically create or update one case-insensitive recommendation identity.
 
@@ -165,6 +170,12 @@ def _upsert_recommendation(
     # retries for transient SQLite writer locks.
     for attempt in range(4):
         try:
+            for extra_statement in additional_statements or []:
+                session.execute(extra_statement)
+            for recommendation_id, values in related_updates or []:
+                session.query(Recommendation).filter(Recommendation.id == recommendation_id).update(
+                    {'feedback_date': now, **values}, synchronize_session=False,
+                )
             session.execute(statement)
             session.commit()
             return attempt > 0
@@ -299,25 +310,33 @@ def _run_import_job(csv_path, original_name, progress):
         Path(csv_path).unlink(missing_ok=True)
 
 
-def _run_catalog_job(*, force_refresh, only_recent, recent_years, progress):
+def _run_catalog_job(*, force_refresh, only_recent, recent_years, progress, discovery_mode='full'):
     engine = None
     session = None
     try:
         engine = init_db(str(DB_PATH))
         session = get_session(engine)
+        started = time.perf_counter()
         result = fetch_all_author_catalogs(
             session,
             force_refresh=force_refresh,
             only_recent=only_recent,
             recent_years=recent_years,
+            discovery_mode=discovery_mode,
+            ignore_recent_check=discovery_mode == 'search',
             # Deterministic catalog cleanup is safe for unattended local jobs;
             # fuzzy candidates and author merging remain review-first tools.
             auto_cleanup=True,
             progress_callback=progress,
         )
+        from web.catalog_selection import create_catalog_selection
+        result['catalog_selection'] = create_catalog_selection(
+            session, result, PROJECT_ROOT / 'outputs' / 'catalog-reviews')
+        elapsed = time.perf_counter() - started
         stopped_early = bool(result.get('stopped_early'))
         result.update({
             'kind': 'catalog',
+            'duration_seconds': round(elapsed, 2),
             'warning': stopped_early,
             'message': (
                 "Catalog update stopped early. Completed progress was saved."
@@ -325,7 +344,8 @@ def _run_catalog_job(*, force_refresh, only_recent, recent_years, progress):
                 f"Catalog update complete — {result['total_books_added']} book"
                 f"{'s' if result['total_books_added'] != 1 else ''} added across "
                 f"{result['catalogs_fetched']} author"
-                f"{'s' if result['catalogs_fetched'] != 1 else ''}."
+                f"{'s' if result['catalogs_fetched'] != 1 else ''} in "
+                f"{int(elapsed)//60} min {int(elapsed)%60} sec."
             ),
         })
         return result
@@ -450,6 +470,7 @@ def get_status(session=None):
 
     libby_import = session.query(SystemMetadata).filter_by(key='last_libby_import').first()
     catalog_check = session.query(SystemMetadata).filter_by(key='last_catalog_check').first()
+    public_library_check = session.query(func.max(ArrivalSource.last_checked)).scalar()
 
     return {
         'total_books': total_books,
@@ -457,7 +478,9 @@ def get_status(session=None):
         'audiobooks': audiobooks,
         'ebooks': ebooks,
         'last_libby_import': format_date_delta(libby_import.value if libby_import else None),
-        'last_catalog_check': format_date_delta(catalog_check.value if catalog_check else None)
+        'last_catalog_check': format_date_delta(catalog_check.value if catalog_check else None),
+        'last_public_library_check': format_date_delta(public_library_check.isoformat() if public_library_check else None),
+        'last_public_library_check_at': public_library_check.isoformat() + 'Z' if public_library_check else None
     }
 
 
@@ -468,12 +491,41 @@ def index():
     return render_template('index.html', status=status)
 
 
+@app.route('/research-prototype')
+def research_prototype():
+    return redirect('/#ebook')
+
+
+@app.route('/api/ebook-research', methods=['GET', 'POST'])
+def api_ebook_research():
+    from src.integrated_research import research_author
+    author = str(request.args.get('author') or '').strip()
+    if not author or len(author) > 200:
+        return jsonify({'error': 'Choose an author from the ebook queue.'}), 400
+    if request.method == 'POST' and request.get_json(silent=True) != {'lookup_missing': True}:
+        return jsonify({'error': 'Use the bounded missing-description lookup.'}), 400
+    queue_response = api_recommendations_ebook(author=author)
+    if isinstance(queue_response, tuple):
+        return queue_response
+    queue = queue_response.get_json()['recommendations']
+    try:
+        result = research_author(_request_database(), queue, author, PROJECT_ROOT,
+            live=request.method == 'POST', token=app.config.get('HARDCOVER_API_TOKEN', ''))
+        return jsonify(result)
+    except ValueError as exc:
+        return jsonify({'error': str(exc)}), 404
+    except Exception:
+        return jsonify({'error': 'Research could not be saved. Existing decisions are unchanged; try again.'}), 500
+
+
 @app.route('/api/series')
 def api_series():
     """Get series analysis"""
     session = _request_database()
     format_filter = request.args.get('format', None)
     result = analyze_all_series(session, format_filter=format_filter)
+    from src.library_lookup import attach_library_checks
+    attach_library_checks(session, result)
     result['hardcover_configured'] = bool(str(app.config.get('HARDCOVER_API_TOKEN') or '').strip())
     return jsonify(result)
 
@@ -589,6 +641,7 @@ def api_series_reconciliation():
     session = _request_database()
     candidates = load_visible_recommendation_candidates(session)
     eligible = eligible_reconciliation_authors(candidates)
+    from src.library_lookup import attach_library_checks
     return jsonify({
         'configured': bool(str(app.config.get('HARDCOVER_API_TOKEN') or '').strip()),
         'threshold': MIN_RECOMMENDATIONS,
@@ -596,7 +649,7 @@ def api_series_reconciliation():
         'max_batch_size': MAX_BATCH_SIZE,
         'eligible_authors': eligible,
         'ignored_series': load_ignored_series(session),
-        'result': load_reconciliation_result(session),
+        'result': attach_library_checks(session, load_reconciliation_result(session)),
     })
 
 
@@ -786,23 +839,36 @@ def api_recommendations_audiobook():
         
         all_recommendations = recommend_audiobooks(session)
         _compact_recommendations(all_recommendations)
-        recommendations = list(all_recommendations)
+        from src.content_exclusions import exclude_content
+        recommendations = exclude_content(session, list(all_recommendations))
+        tracked_library_works = {key[:2] for key in active_library_activity(session)}
+        recommendations = [r for r in recommendations if work_key(r.get('title'), r.get('author')) not in tracked_library_works]
         
-        # Filter out thumbs down, already_read, non_english, and duplicate recommendations
-        # Use case-insensitive matching to match how feedback is saved
+        # Ebook Save/Pass/Already read decisions suppress matching audio works too.
+        # Keep audio-specific technical exclusions scoped to audio.
         filtered_recs = session.query(Recommendation).filter(
-            (Recommendation.format == 'audiobook') &
-            (
+            ((Recommendation.format == 'audiobook') & (
                 (Recommendation.thumbs_down == True) |
                 (Recommendation.already_read == True) |
                 (Recommendation.non_english == True) |
                 (Recommendation.duplicate == True)
-            )
+            )) | ((Recommendation.format == 'ebook') & (
+                (Recommendation.thumbs_up == True) |
+                (Recommendation.thumbs_down == True) |
+                (Recommendation.already_read == True)
+            ))
         ).all()
-        # Create normalized set for case-insensitive matching
-        filtered_set = {(rec.title.lower().strip() if rec.title else '', rec.author.lower().strip() if rec.author else '') for rec in filtered_recs}
-        recommendations = [r for r in recommendations if (r.get('title', '').lower().strip(), r.get('author', '').lower().strip()) not in filtered_set]
-        
+        from src.curated_series import exclude_decided_works
+        recommendations = exclude_decided_works(session, recommendations, filtered_recs)
+        undecided_recommendations = list(recommendations)
+        from src.library_availability import saved_availability
+        availability_books = [{'title': rec['title'], 'author': rec['author'], 'format': 'audiobook'}
+                              for rec in undecided_recommendations]
+        saved_availability(session, availability_books)
+        for rec, availability_book in zip(undecided_recommendations, availability_books):
+            rec['library_availability'] = availability_book['library_availability']
+
+
         # Filter out hidden authors
         from sqlalchemy import func
         hidden_authors = session.query(Author).filter_by(hidden=True).all()
@@ -824,7 +890,7 @@ def api_recommendations_audiobook():
         from sqlalchemy import func
         hidden_authors_data = []
         for author in hidden_authors:
-            author_recs = [r for r in all_recommendations if r.get('author', '').lower().strip() == author.name.lower().strip()]
+            author_recs = [r for r in undecided_recommendations if r.get('author', '').lower().strip() == author.name.lower().strip()]
             if author_recs:
                 hidden_authors_data.append({
                     'name': author.name,
@@ -841,14 +907,36 @@ def api_recommendations_audiobook():
         return jsonify({'error': str(e)}), 500
 
 
+from src.recommendation_cache import RecommendationResponseCache, ebook_revision
+_EBOOK_RESPONSE_CACHE = RecommendationResponseCache()
+
+
 @app.route('/api/recommendations/ebook')
-def api_recommendations_ebook():
+def api_recommendations_ebook(author=None):
+    # Initialize before taking a revision: migrations can change the database.
+    _request_database()
+    def compute():
+        response = _compute_ebook_recommendations(author)
+        if isinstance(response, tuple):
+            body, status = response
+            return (body.get_data(), status), False
+        return (response.get_data(), response.status_code), response.status_code == 200
+    (body, status), hit = _EBOOK_RESPONSE_CACHE.get_or_compute(
+        author, lambda: ebook_revision(DB_PATH, PROJECT_ROOT), compute)
+    response = app.response_class(body, status=status, mimetype='application/json')
+    response.headers['X-BookPilot-Queue-Cache'] = 'hit' if hit else 'miss'
+    # Browser refreshes must consult the current server revision.
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+def _compute_ebook_recommendations(author=None):
     """Get ebook recommendations, organized by Fiction/Non-Fiction"""
     session = None
     try:
         session = _request_database()
         
-        generated_recommendations = recommend_new_books(session, category=None)
+        generated_recommendations = recommend_new_books(session, category=None, author=author)
         
         # Flatten if grouped by category (recommend_new_books returns dict when category is None)
         if isinstance(generated_recommendations, dict):
@@ -874,13 +962,17 @@ def api_recommendations_ebook():
             seen_recommendations.add(identity)
             all_recommendations.append(recommendation)
         _compact_recommendations(all_recommendations)
-        recommendations = list(all_recommendations)
+        from src.content_exclusions import exclude_content
+        recommendations = exclude_content(session, list(all_recommendations))
+        tracked_library_works = {key[:2] for key in active_library_activity(session)}
+        recommendations = [r for r in recommendations if work_key(r.get('title'), r.get('author')) not in tracked_library_works]
         
-        # Filter out thumbs down, already_read, non_english, and duplicate recommendations
+        # The ebook queue contains only undecided works, including their edition aliases.
         # Use case-insensitive matching to match how feedback is saved
         filtered_recs = session.query(Recommendation).filter(
             (Recommendation.format == 'ebook') &
             (
+                (Recommendation.thumbs_up == True) |
                 (Recommendation.thumbs_down == True) |
                 (Recommendation.already_read == True) |
                 (Recommendation.non_english == True) |
@@ -888,8 +980,16 @@ def api_recommendations_ebook():
             )
         ).all()
         # Create normalized set for case-insensitive matching
-        filtered_set = {(rec.title.lower().strip() if rec.title else '', rec.author.lower().strip() if rec.author else '') for rec in filtered_recs}
-        recommendations = [r for r in recommendations if (r.get('title', '').lower().strip(), r.get('author', '').lower().strip()) not in filtered_set]
+        from src.curated_series import exclude_decided_works
+        recommendations = exclude_decided_works(session, recommendations, filtered_recs)
+        undecided_recommendations = list(recommendations)
+        from src.library_availability import saved_availability
+        availability_books = [{'title': rec['title'], 'author': rec['author'], 'format': 'ebook'}
+                              for rec in undecided_recommendations]
+        saved_availability(session, availability_books)
+        for rec, availability_book in zip(undecided_recommendations, availability_books):
+            rec['library_availability'] = availability_book['library_availability']
+
         
         # Filter out hidden authors
         from sqlalchemy import func
@@ -897,22 +997,21 @@ def api_recommendations_ebook():
         hidden_author_names = {author.name.lower().strip() for author in hidden_authors}
         recommendations = [r for r in recommendations if r.get('author', '').lower().strip() not in hidden_author_names]
         
-        # Get thumbs_up status for all recommendations (case-insensitive matching)
-        thumbs_up_recs = session.query(Recommendation).filter_by(
-            format='ebook',
-            thumbs_up=True
-        ).all()
-        thumbs_up_set = {(rec.title.lower().strip() if rec.title else '', rec.author.lower().strip() if rec.author else '') for rec in thumbs_up_recs}
-        
+        from src.library_lookup import library_check_map
+        from src.read_support import attach_read_support, build_data
+        evidence_data = build_data(session)
+        attach_read_support(session, recommendations, evidence_data=evidence_data)
+        library_checks = library_check_map(session, 'ebook')
         # Add thumbs_up status to each recommendation
         for rec in recommendations:
-            rec['thumbs_up'] = (rec.get('title', '').lower().strip(), rec.get('author', '').lower().strip()) in thumbs_up_set
+            rec['thumbs_up'] = False
+            rec['library_lookup'] = library_checks.get(work_key(rec.get('title'), rec.get('author')))
         
         # Get hidden authors for the hidden section (before filtering them out)
         from sqlalchemy import func
         hidden_authors_data = []
         for author in hidden_authors:
-            author_recs = [r for r in all_recommendations if r.get('author', '').lower().strip() == author.name.lower().strip()]
+            author_recs = [r for r in undecided_recommendations if r.get('author', '').lower().strip() == author.name.lower().strip()]
             if author_recs:
                 hidden_authors_data.append({
                     'name': author.name,
@@ -920,10 +1019,13 @@ def api_recommendations_ebook():
                     'recommendations': author_recs
                 })
         
+        from src.integrated_research import cached_queue_research
+        cached_research = cached_queue_research(session, recommendations, PROJECT_ROOT, evidence_data=evidence_data)
         return jsonify({
             'recommendations': recommendations,
             'total': len(recommendations),
-            'hidden_authors': hidden_authors_data
+            'hidden_authors': hidden_authors_data,
+            'cached_research': cached_research
         })
     except Exception as e:
         return jsonify({'error': str(e)}), 500
@@ -1002,6 +1104,7 @@ def api_start_recent_catalog_job():
                 force_refresh=False,
                 only_recent=True,
                 recent_years=1,
+                discovery_mode='search',
                 progress=progress,
             ),
         )
@@ -1362,6 +1465,7 @@ def api_books_to_read():
             if (title_lower, author_lower) not in libby_set:
                 filtered_recs.append(rec)
         
+        library_activity = active_library_activity(session)
         # Group by author
         by_author = {}
         for rec in filtered_recs:
@@ -1376,6 +1480,9 @@ def api_books_to_read():
                 'isbn': rec.isbn or '',
                 'category': rec.category or '',
                 'reason': rec.reason or '',
+                'library_activity': serialize_activity(library_activity[(*work_key(rec.title, rec.author), rec.format)])
+                    if (*work_key(rec.title, rec.author), rec.format) in library_activity else None,
+                'saved_at': (rec.feedback_date or rec.created_at).isoformat() if (rec.feedback_date or rec.created_at) else None,
                 'similarity_score': rec.similarity_score if rec.similarity_score is not None else 0.0
             })
         
@@ -1384,9 +1491,16 @@ def api_books_to_read():
             by_author[author].sort(key=lambda x: x.get('similarity_score', 0), reverse=True)
         
         sorted_authors = dict(sorted(by_author.items()))
+        attach_saved_series(session, sorted_authors)
+        from src.integrated_research import attach_saved_research
+        attach_saved_research(session, sorted_authors, PROJECT_ROOT)
         
+        from src.library_availability import saved_availability
+        from src.library_lookup import configured_library_options
+        saved_availability(session, [book for books in sorted_authors.values() for book in books])
         return jsonify({
             'books': sorted_authors,
+            'libraries': configured_library_options(session),
             'total': len(filtered_recs)
         })
     except Exception as e:
@@ -1395,6 +1509,18 @@ def api_books_to_read():
         app.logger.error(f"Error in api_books_to_read: {error_msg}")
         return jsonify({'error': str(e), 'details': traceback.format_exc()}), 500
 
+
+from web.arrivals import register_arrivals
+register_arrivals(app, lambda: DB_PATH, _request_database, _upsert_recommendation)
+from web.settings import register_settings
+register_settings(app, _request_database)
+
+
+from web.language_review import register_language_review
+register_language_review(app, _request_database, PROJECT_ROOT / 'outputs' / 'ebook-language-audit.json')
+
+from web.catalog_selection import register_catalog_selection
+register_catalog_selection(app, _request_database, PROJECT_ROOT / 'outputs' / 'catalog-selection-review.json', DB_PATH)
 
 if __name__ == '__main__':
     # Ensure data directory exists

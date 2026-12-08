@@ -1,0 +1,68 @@
+    <header class="brand-band">
+        <div class="container brand-inner">
+            <div class="brand-copy">
+                <div class="brand-mark">BookPilot</div>
+            </div>
+            <div class="brand-meta" id="statusGrid">
+                <div class="meta-stat">
+                    <strong id="totalBooks">-</strong>
+                    <span>Total Books</span>
+                </div>
+                <div class="meta-stat">
+                    <strong id="totalAuthors">-</strong>
+                    <span>Authors</span>
+                </div>
+                <div class="meta-stat">
+                    <strong id="audiobooks">-</strong>
+                    <span>Audiobooks</span>
+                </div>
+                <div class="meta-stat">
+                    <strong id="ebooks">-</strong>
+                    <span>Ebooks</span>
+                </div>
+                <div class="meta-dates">
+                    Last Libby import: <strong id="lastImport">-</strong>
+                    · Last catalog check: <strong id="lastCatalog">-</strong>
+                    · Last public-library check: <strong id="lastPublicLibraries" title="Most recent successful public-library check">-</strong>
+                </div>
+                <div class="meta-job" id="jobStatusRow" data-state="idle" aria-live="polite">
+                    Library update: <strong id="jobStatusText">Ready</strong>
+                    <span class="job-progress" id="jobProgress" hidden aria-hidden="true"><span></span></span>
+                </div>
+            </div>
+            <div class="update-menu">
+                <button class="update-menu-trigger" id="updateMenuButton" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="updateMenuPanel">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 4v5h5M4 13a8.1 8.1 0 0 0 15.5 2M20 20v-5h-5"/>
+                    </svg>
+                    <span class="trigger-label">Update Library</span>
+                    <span class="menu-chevron" aria-hidden="true">▼</span>
+                </button>
+                {% if main_navigation %}
+                <div class="update-menu-panel" id="updateMenuPanel" role="menu" hidden>
+                    <button class="update-menu-item" type="button" role="menuitem" data-library-action="import">
+                        <strong>Import CSV…</strong>
+                        <span>Add loans from a new Libby CSV export.</span>
+                    </button>
+                    <button class="update-menu-item" type="button" role="menuitem" data-library-action="recent">
+                        <strong>Check for New Books</strong>
+                        <span>Quick search for recent releases by enabled authors.</span>
+                    </button>
+
+                </div>
+                {% else %}
+                <div class="update-menu-panel" id="updateMenuPanel" role="menu" hidden>
+                    <a class="update-menu-item" role="menuitem" href="/?update=menu"><strong>Import CSV…</strong><span>Add loans from a new Libby CSV export.</span></a>
+                    <a class="update-menu-item" role="menuitem" href="/?update=recent"><strong>Check for New Books</strong><span>Quick search for recent releases by enabled authors.</span></a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        <nav class="container brand-nav" aria-label="Primary">
+            {% set current_page = 'authors' if main_navigation else active_page %}
+            {% for key, label, url in [('authors','More from My Authors','/'),('arrivals','Library Arrivals','/library-arrivals'),('saved','To Read','/#books-to-read'),('settings','Settings','/settings')] %}
+            <a class="tab{{ ' settings-link' if key == 'settings' else '' }}{{ ' active' if current_page == key else '' }}"
+                data-destination="{{ key }}" href="{{ url }}"{% if current_page == key %} aria-current="page"{% endif %}>{{ label }}</a>
+            {% endfor %}
+        </nav>
+    </header>

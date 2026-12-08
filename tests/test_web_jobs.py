@@ -100,14 +100,17 @@ class WebJobApiTests(unittest.TestCase):
         self.assertIn("Check for New Books", page)
         self.assertIn('id="jobStatusRow"', page)
         self.assertIn('id="libraryResultReview"', page)
-        self.assertIn('class="sort-btn active" data-sort="count"', page)
+        self.assertIn('data-recommendation-sort', page)
+        self.assertIn('<option value="count">Author count</option>', page)
+        self.assertIn("installRecommendationToolbar(container, 'ebook', 'count')", page)
+        self.assertIn("installRecommendationToolbar(container, 'audiobook', 'match')", page)
         self.assertRegex(page, r"refreshHeaderStatus\(\);\s*pollLibraryJob\(\);")
         self.assertNotIn("action will be saved when available", page)
         self.assertIn("The failed action was not persisted", page)
         self.assertIn("function suppressRecommendationInClientState", page)
         self.assertEqual(
             page.count("suppressRecommendationInClientState(formatType, title, author);"),
-            4,
+            5,  # Save now also removes ebooks from the undecided queue.
         )
         self.assertIn("container.rankedHigh = null", page)
         self.assertNotIn('data-tab="series-review"', page)
@@ -533,6 +536,10 @@ class WebJobApiTests(unittest.TestCase):
         self.assertFalse(calls[0]["force_refresh"])
         self.assertTrue(calls[0]["only_recent"])
         self.assertEqual(calls[0]["recent_years"], 1)
+        self.assertEqual(calls[0]["discovery_mode"], "search")
+        self.assertTrue(calls[0]["ignore_recent_check"])
+        self.assertIn("duration_seconds", job["result"])
+        self.assertNotIn('data-library-action="full"', self.client.get("/").get_data(as_text=True))
         self.assertTrue(calls[0]["auto_cleanup"])
 
     def test_full_catalog_job_forces_complete_refresh(self):
