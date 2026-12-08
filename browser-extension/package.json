@@ -1,6 +1,6 @@
 {
   "devDependencies": {
-    "web-ext": "10.7.0"
+    "web-ext": "10.9.0"
   },
   "name": "bookpilot-library-actions",
   "version": "0.1.3",
