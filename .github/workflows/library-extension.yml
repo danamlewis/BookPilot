@@ -6,6 +6,13 @@ on:
       - 'browser-extension/**'
       - 'scripts/build_library_extension.py'
       - 'tests/test_library_extension.cjs'
+      - 'tests/test_hold_email_extension.cjs'
+      - 'tests/test_saved_hold_capacity.cjs'
+      - 'tests/test_saved_library_batch.cjs'
+      - 'web/static/saved-library-availability.js'
+      - 'web/static/saved-library-batch.js'
+      - 'web/static/library-actions.js'
+      - 'web/static/saved-hold-capacity.js'
       - 'tests/test_extension_release.py'
       - '.github/workflows/library-extension.yml'
   pull_request:
@@ -13,6 +20,13 @@ on:
       - 'browser-extension/**'
       - 'scripts/build_library_extension.py'
       - 'tests/test_library_extension.cjs'
+      - 'tests/test_hold_email_extension.cjs'
+      - 'tests/test_saved_hold_capacity.cjs'
+      - 'tests/test_saved_library_batch.cjs'
+      - 'web/static/saved-library-availability.js'
+      - 'web/static/saved-library-batch.js'
+      - 'web/static/library-actions.js'
+      - 'web/static/saved-hold-capacity.js'
       - 'tests/test_extension_release.py'
       - '.github/workflows/library-extension.yml'
 permissions:
@@ -32,6 +46,9 @@ jobs:
           python-version: '3.13'
       - run: npm ci --prefix browser-extension --ignore-scripts
       - run: node tests/test_library_extension.cjs
+      - run: node tests/test_hold_email_extension.cjs
+      - run: node tests/test_saved_hold_capacity.cjs
+      - run: node tests/test_saved_library_batch.cjs
       - run: python -m unittest tests.test_extension_release
       - run: python scripts/build_library_extension.py --lint
         env:

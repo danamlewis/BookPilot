@@ -6,9 +6,9 @@ main>h1{margin-bottom:18px;color:var(--purple-deep)}.rule-panel{margin:0 0 32px;
 {% set active_page = 'settings' %}{% include '_site_header.html' %}
 <main><h1>Settings</h1><section class="rule-panel" aria-labelledby="holdEmailTitle"><h2 id="holdEmailTitle">Hold notification email</h2>
 <form id="holdEmailForm"><label for="holdEmail">Email address</label><input id="holdEmail" type="email" autocomplete="email" maxlength="254" disabled>
-<p class="muted">Stored only in your local BookPilot database. Your installed Firefox extension uses the address saved in each library account. If a library asks for an email, copy this address into that account’s hold notification settings, then retry the hold. Saving here does not change your library accounts.</p>
+<p class="muted">Saved on this computer. If a library needs an email when you place a hold, Firefox will ask before sending this address. The library may save it for future holds.</p>
 <button id="saveHoldEmail" disabled>Save email</button> <button type="button" id="copyHoldEmail" disabled>Copy email</button><p id="holdEmailStatus" class="muted" role="status"></p>
-<p><a href="/library-arrivals">Return to Library arrivals</a></p></form></section><section class="rule-panel" aria-labelledby="libraryRulesTitle"><h2 id="libraryRulesTitle">Excluded Library tags</h2>
+<p><a href="/#books-to-read">Return to To Read</a> · <a href="/library-arrivals">Return to Library arrivals</a></p></form></section><section class="rule-panel" aria-labelledby="libraryRulesTitle"><h2 id="libraryRulesTitle">Excluded Library tags</h2>
 <form id="tagRulesForm"><label for="excludedTags">Tags to exclude, one per line</label><textarea id="excludedTags" disabled aria-describedby="tagRulesHelp"></textarea>
 <p class="muted" id="tagRulesHelp">Books with any listed tag go to Excluded in Library arrivals. Tag matching ignores capitalization and extra spaces. These rules apply to existing and future arrivals and do not count as Passes. Tracked borrows and holds stay in Library activity. Remove a tag to stop excluding it.</p>
 <button id="saveTagRules" type="submit" disabled>Save tag rules</button><p class="muted" id="tagRulesStatus" role="status" aria-live="polite">Loading tag rules…</p></form></section><section class="rule-panel"><h2>Excluded recommendation audiences</h2>

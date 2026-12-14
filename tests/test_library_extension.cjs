@@ -30,6 +30,46 @@ function mock(queue, calls=[]) {return async (url, options)=>{calls.push({url,op
  assert.equal(result.outcome,'success');assert.match(calls[2].options.body,/lendingPeriod=21/);
  assert.throws(()=>BookPilotOverDrive.destination({...ticket,url:'https://evil.com/media/1'}));
  assert.throws(()=>BookPilotOverDrive.destination({...ticket,url:'https://examplelibrary.overdrive.com/media/2'}));
+ const host = 'examplelibrary.overdrive.com';
+ const account = (data, requests) => BookPilotOverDrive.holdCapacity(host,
+   mock([{body:logged}, {body:{data, email:'reader@example.com'}}], requests));
+ calls=[];
+ assert.deepEqual(await account({holdsCount:6,holdsLimit:10,loansCount:9},calls), {status:'ok',used:6,limit:10});
+ assert.deepEqual(calls.map(c=>c.url), ['https://'+host+'/account/holds','https://'+host+'/rest/account/limits']);
+ assert(calls.every(c=>(c.options.method||'GET')==='GET' && c.options.cache==='no-store' && c.options.redirect==='manual'));
+ assert.equal(calls[1].options.headers['csrf-token'],'session-token');
+ for (const n of [0,10,11]) {
+   assert.deepEqual(await account({holdsCount:n,holdsLimit:10}), {status:'ok',used:n,limit:10});
+ }
+ for (const data of [{holdsCount:2},{holdsLimit:10},{holdsCount:-1,holdsLimit:10},{holdsCount:1,holdsLimit:null},{holdsCount:'0',holdsLimit:5}]) {
+   assert.deepEqual(await account(data), {status:'unavailable'});
+ }
+ assert.deepEqual(await BookPilotOverDrive.holdCapacity(host,mock([{body:'window.OverDrive.isAuthenticated = false;'}])),{status:'signin'});
+ assert.deepEqual(await BookPilotOverDrive.holdCapacity(host,mock([{body:logged.replace('hasLinkedCards = true','hasLinkedCards = false')}])),{status:'card'});
+ assert.deepEqual(await BookPilotOverDrive.holdCapacity(host,mock([{body:logged},{status:401}])),{status:'signin'});
+ assert.deepEqual(await BookPilotOverDrive.holdCapacity(host,mock([{body:logged},new Error('private details')])),{status:'unavailable'});
+ let handler;
+ calls=[];
+ const context = vm.createContext({
+   URL, AbortSignal, DOMParser, fetch:mock([{body:logged},{body:{data:{holdsCount:4,holdsLimit:8}}}],calls),
+   browser:{runtime:{getManifest:()=>({version:'0.1.4'}),onMessage:{addListener(fn){handler=fn;}}},
+     permissions:{contains:async ({origins})=>origins[0]==='https://'+host+'/*'}}
+ });
+ for (const file of ['overdrive','background']) vm.runInContext(fs.readFileSync('browser-extension/'+file+'.js','utf8'),context);
+ const sender={url:'http://localhost:5000/#books-to-read',frameId:0};
+ const query={type:'bookpilot-hold-capacity',host};
+ assert.equal((await handler({type:'bookpilot-ping'},sender)).holdCapacity,true);
+ for (const invalid of [{...sender,frameId:1},{...sender,url:'http://localhost:8000/'}]) {
+   assert.equal((await handler(query,invalid)).outcome,'failed');
+ }
+ for (const invalid of ['other.example.com','examplelibrary.overdrive.com/path','evil.com/?a=.overdrive.com']) {
+   assert.equal((await handler({...query,host:invalid},sender)).status,'unavailable');
+ }
+ assert.equal((await handler({...query,host:'other.overdrive.com'},sender)).status,'connect');
+ assert.equal(calls.length,0);
+ assert.deepEqual({...await handler(query,sender)},{status:'ok',used:4,limit:8});
+ assert.equal(calls.length,2);
+ console.log('Read-only hold capacity, permission checks, privacy, and missing account data passed.');
  // The shipped extension has no tabs permission or tab-opening calls.
  const manifest=JSON.parse(fs.readFileSync('browser-extension/manifest.json','utf8'));
  assert.ok(!manifest.permissions.includes('tabs'));

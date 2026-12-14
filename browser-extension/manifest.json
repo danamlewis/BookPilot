@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "BookPilot Library Actions",
-  "version": "0.1.3",
-  "description": "Place library holds and borrow books from local BookPilot using this browser's signed-in library session.",
+  "version": "0.1.4",
+  "description": "Check hold slots, place library holds and borrow books from local BookPilot using this browser's signed-in library session.",
   "browser_specific_settings": {
     "gecko": {
       "id": "library-actions@bookpilot.local",
