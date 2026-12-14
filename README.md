@@ -10,7 +10,15 @@ The second feature is Importing your Libby history, which then allows BookPilot 
 
 ## Features
 
-### v0.4 (Current)
+### v0.4.1 (Current)
+
+- **Library holds** on **To Read** shows how many hold slots are open at each library, including holds placed outside BookPilot. Select a library to see books you can put on hold there.
+- **Availability checks** update the existing list as each result arrives. Books that become available to borrow stay visible in **This check**.
+- **Hold notification email** lets you approve sending your locally saved address when a library needs one to place a hold.
+
+Hold totals and the email prompt require BookPilot Library Actions 0.1.4 or later in Firefox.
+
+### v0.4
 
 - **Library Arrivals** discovers new ebooks and audiobooks from saved OverDrive searches, with descriptions, optional weekly checks, and rankings based on your local reading and review history.
 - **Firefox borrowing and holds** use the public BookPilot Library Actions add-on and your existing library sign-in. Confirmed holds change the button to **Hold placed**. BookPilot tracks confirmed and unconfirmed requests separately.
@@ -117,7 +125,7 @@ Use **Update Library** at the top to import your Libby history or check for book
 2. Enter the library’s name and its public OverDrive homepage or a public search URL. Choose a genre and either ebooks or audiobooks. If your URL already has the filters you want, choose **Use filters from URL** for the genre. Use a separate search for each format or genre you want to follow. Depending on the genre, this can be a lot of books! You may find it more useful to use a smaller option than "fiction" such as "historical fiction".
 3. Choose **Add search** for each library you want to include. Then choose **Check all libraries** or use **Check now** to run a single search.
 
-The saved searches determine which new arrivals BookPilot pulls. When you look up a particular book from **To Read**, BookPilot checks the configured library catalog beyond those arrival filters. Adding a public search doesn’t require your library credentials: the credentials are used only for directly borrowing a book or placing a hold.
+The saved searches determine which new arrivals BookPilot pulls. When you look up a particular book from **To Read**, BookPilot checks the configured library catalog beyond those arrival filters. Adding a public search doesn't require a library sign-in. Refreshing account totals, borrowing and placing holds use your signed-in Firefox session.
 
 ### Browse new arrivals at your libraries
 
@@ -138,10 +146,14 @@ Ebook **Research** shows source-linked descriptions and evidence from your reads
 
 ### Check availability for your saved books
 
-Open **To Read → Library availability**.
+In **To Read → Library holds**, choose **Refresh holds** to check each connected OverDrive account, including holds placed in Libby or on the library site. **6/10 holds · 4 open** means four slots remain on that card. Select a library to show saved books with **Can place hold** there. This filters the list without submitting a request. **Wait list** on a book shows the queue for that title.
+
+Account totals require BookPilot Library Actions 0.1.4 or later. They stay in the open page. After the first refresh, BookPilot rechecks the affected account after a library action. Refresh again after changes elsewhere. The **On hold** list still contains only books tracked in BookPilot.
+
+For other filters, open **To Read → Library availability**.
 
 1. Choose a library under **Results at**. Start with **Ready to borrow** for a book you can get now, or choose **Can place hold**, **Needs check**, **Unavailable**, or **All saved books**. You can sort by fewest holds, recently saved, author and series, title, or oldest check.
-2. To check the books in the current list, choose a destination under **Check at**, then click **Check these…** to start. For example, filter to **Unavailable** at one library and check those books at another. The first batch starts immediately. Use the next **Check** button for each remaining batch of up to ten.
+2. Choose a library under **Check at** and click **Check these…**. Each result updates in the same list. Use **Check next** to continue in groups of up to ten. If a title changes status or you check at a different library, **This check** keeps those books together so you can act on the results. **Done** returns to your previous filter at the library you checked.
 3. For an individual ebook or audiobook, use **Check all libraries** on its availability row. The grouped saved list offers **Check my libraries** or **Recheck my libraries** when available. Look at the library name, availability, hold count, and date of the result. A hold count is the library’s queue total.
 4. Open the library link to complete the loan or hold on its site, or use the Firefox buttons described below. Use **On hold** and **Borrowed** in **To Read** to see tracked activity.
 
@@ -155,7 +167,9 @@ To enable these buttons:
 2. Open [BookPilot Library Actions on Firefox Add-ons](https://addons.mozilla.org/firefox/addon/bookpilot-library-actions/), choose **Add to Firefox**, and review the permissions.
 3. Open **BookPilot Library Actions** in the Firefox toolbar, choose **Connect library** for each library you want to use, and sign in to those libraries in the same Firefox profile. Use **Check sign-in**, then refresh BookPilot. The local **Extension setup** page shows the connection status.
 
-The add-on uses your Firefox library sessions. BookPilot stores the action outcome locally. If a library asks you to set a hold notification email, update it at that library. **Settings → Hold notification email** can store an address locally for copying into the library’s settings. Libraries may periodically sign you out. If that happens, sign in again at the library and use **Check sign-in** in the extension. [Extension privacy and permissions](browser-extension/PRIVACY.md)
+The add-on uses your Firefox library sessions. BookPilot stores the action outcome locally. Libraries may periodically sign you out. If that happens, sign in again at the library and use **Check sign-in** in the extension. [Extension privacy and permissions](browser-extension/PRIVACY.md)
+
+Save an optional address under **Settings → Hold notification email**. BookPilot Library Actions 0.1.4 uses the library’s address first. If the library needs one, Firefox asks before sending your saved address with the hold. The library may remember it for future holds. If BookPilot confirms the hold but cannot verify the email, check the title on the library’s **Holds** page before changing anything. Do not place the hold again.
 
 ## Keep BookPilot useful
 

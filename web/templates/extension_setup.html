@@ -8,15 +8,16 @@
 <ol><li>On the listing, choose <strong>Add to Firefox</strong> and review the permissions.</li>
 <li>In BookPilot’s Library arrivals, add your library’s public OverDrive URL.</li>
 <li>Open BookPilot Library Actions in the Firefox toolbar. Choose <strong>Connect library</strong>, sign in at your library, and choose <strong>Check sign-in</strong>.</li>
-<li>Refresh BookPilot to use <strong>Borrow</strong> and <strong>Place hold</strong>.</li></ol>
+<li>Refresh BookPilot to use <strong>Borrow</strong> and <strong>Place hold</strong>. Version 0.1.4 or later also supports <a href="/#books-to-read">To Read → Refresh holds</a>.</li></ol>
 <p>If the listing is unavailable, open a book’s library link to borrow it or place a hold.</p>
 </section>
-<section class="panel"><h2>Data and startup</h2><p>The extension uses your library session and configured hold email only with the selected library. It sends action results to your local BookPilot server. It has no analytics or developer-operated server. <a href="/library-arrivals/extension/privacy">Read the privacy disclosure</a>.</p><p>BookPilot can run automatically when you log into your Mac using its startup helper. Weekly collection runs while the server is running; library transactions still require your click.</p><p class="muted">Logs: <code>data/logs/server.stdout.log</code> and <code>data/logs/server.stderr.log</code>. Moving the project or changing its virtual environment requires reinstalling the startup service.</p></section></main><script src="/static/library-actions.js"></script><script>
+<section class="panel"><h2>Data and startup</h2><p>The extension uses your library session and existing hold email only with the selected library. If the library needs an email, version 0.1.4 or later asks before sending the address saved in <a href="/settings#holdEmailTitle">BookPilot Settings</a>. It sends action results to your local BookPilot server. It has no analytics or developer-operated server. <a href="/library-arrivals/extension/privacy">Read the privacy disclosure</a>.</p><p>BookPilot can run automatically when you log into your Mac using its startup helper. Weekly collection runs while the server is running; library transactions still require your click.</p><p class="muted">Logs: <code>data/logs/server.stdout.log</code> and <code>data/logs/server.stderr.log</code>. Moving the project or changing its virtual environment requires reinstalling the startup service.</p></section></main><script src="/static/library-actions.js"></script><script>
 BookPilotLibraryActions.getConnection().then(info=>{
  const target=document.getElementById('connection');
  if(!info.ready){target.textContent='No extension connected in this browser. Complete the installation steps below, then refresh this page in Firefox.';return;}
  const version=info.version?`Version ${info.version}`:'Connected extension (version not reported by the older prototype)';
  const type=info.installation==='development'?' · development installation':info.installation==='normal'?' · normal installation':' · installation type not reported';
- target.textContent=version+type+'. Library buttons are connected.';
+ target.textContent=version+type+'. Library buttons are connected. '+
+  (info.holdEmailFallback?'Saved email is available for holds.':'Update the extension to use your saved email for holds.');
 });
 </script></body></html>

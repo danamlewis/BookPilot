@@ -26,6 +26,20 @@ configured hold email and returns it only to that library as part of a hold. The
 local BookPilot server receives only transaction outcomes, never cookies, tokens,
 or notification email. No data goes to the developer or an analytics service.
 
+If OverDrive has no notification address or explicitly rejects a hold for a
+missing email, the extension reads the optional saved address from the local
+settings endpoint. It requests confirmation in the initiating tab, naming
+the book and library host. The address never travels in page messages. After
+approval and a confirmed hold, it checks the library's default and edits only
+the new hold if the default is still empty. A failure to verify the email
+does not resubmit the hold. No tabs permission is required.
+
+To Read's **Refresh holds** uses a separate read-only message. The background
+script validates the sender, library hostname and permission before fetching
+the fixed account holds and limits paths. It returns only the count and limit
+or a status to the page. After the first refresh the page rechecks the affected
+host after a library action. The totals stay in page memory.
+
 To test without credentials, run BookPilot locally and connect a library host in
 the popup. **Check sign-in** reports the signed-out state. A hold/borrow attempted
 while signed out displays an error and restores discovery/save state. Core request

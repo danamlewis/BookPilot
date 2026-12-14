@@ -1743,10 +1743,32 @@ a:focus-visible {
 #booksToReadContent .saved-library-results:empty{display:none}#booksToReadContent .saved-book-description>summary{padding:3px 0}#booksToReadContent .saved-book-description+.recommendation-actions{margin-top:6px}.saved-author-toggle{cursor:pointer;color:var(--purple-deep);padding:7px 0;border-bottom:1px solid var(--purple-soft);margin-bottom:8px}.saved-author-toggle .books-to-read-author{display:inline;margin:0;padding:0;border:0}.saved-author-toggle:focus-visible{outline:2px solid var(--purple-mid);outline-offset:4px}.books-to-read-author-section:not([open]){margin-bottom:4px}
 .saved-stage-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:24px 0 15px}.saved-stage-heading h2{margin:0;font-size:1.25rem;color:var(--purple-deep)}.saved-author-controls{display:flex;gap:6px;flex:0 0 auto}.saved-author-controls .action-btn{font-size:13px;padding:6px 9px}@media(max-width:600px){.saved-stage-heading h2{font-size:1.05rem}.saved-author-controls .action-btn{font-size:12px;padding:6px 8px}}
 #saved-library-availability { background: var(--surface); border: 1px solid var(--purple-soft); border-radius: 12px; padding: 0 14px; margin-bottom: 16px; }
+.saved-holds { border-bottom: 1px solid var(--purple-soft); padding-bottom: 10px; }
+.saved-holds-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 178px), 1fr)); }
+.saved-holds-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: center; }
+.saved-holds-cell .action-btn { flex: 1; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 7px 6px; color: var(--purple-ink); border-color: var(--purple-soft); overflow-wrap: anywhere; text-wrap: balance; }
+.saved-holds-cell .action-btn:is(:hover, [aria-pressed=true]) { background: var(--purple-tint); border-color: var(--purple); }
+.saved-holds-cell .action-btn[aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--purple); }
+.saved-holds-cell .action-btn:disabled { cursor: default; transform: none; }
+.saved-holds-cell span { font-size: 13px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.saved-holds-cell .open { color: #24664b; font-weight: 650; }
+.saved-holds-cell .full { color: #8d622d; font-weight: 650; }
+.saved-holds a { color: var(--purple-ink); font-size: 13px; }
+.saved-holds a:focus-visible { outline-color: var(--purple-mid); }
+@media (max-width: 560px) {
+    .saved-holds .saved-batch-toolbar { display: contents; }
+    .saved-holds [data-holds-status] { order: 1; flex-basis: 100%; }
+    .saved-holds [data-holds-status]:empty { display: none; }
+    .saved-holds-grid { gap: 5px; grid-template-columns: 1fr; }
+    .saved-holds-cell { flex-direction: row; align-items: center; gap: 8px; }
+    .saved-holds-cell .action-btn { flex-direction: row; justify-content: space-between; text-align: left; padding: 6px 9px; }
+    .saved-holds-cell a { max-width: 40%; }
+    .saved-holds-cell span { flex-shrink: 0; max-width: 48%; text-align: right; }
+}
 .saved-batch-header, .saved-batch-toolbar, .saved-batch-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .saved-batch-header, .saved-batch-summary { justify-content: space-between; padding: 10px 0; }
 .saved-availability-list { max-height: 420px; overflow-y: auto; }
-#saved-library-batch, #saved-books-grouped { border-top: 1px solid var(--purple-soft); }
+#saved-books-grouped { border-top: 1px solid var(--purple-soft); }
 #saved-books-grouped > summary, .saved-row-details > summary { cursor: pointer; color: var(--purple-deep); }
 #saved-books-grouped > summary { padding: 10px 0; font-size: 14px; }
 .saved-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
@@ -1757,11 +1779,9 @@ a:focus-visible {
 .saved-row-details > summary { width: fit-content; font-size: 13px; padding: 2px 0; }
 .saved-row-details .saved-library-results:empty { display: none; }
 .saved-row-details .saved-batch-toolbar { margin-top: 6px; }
-.saved-batch-destination { color: var(--purple-deep); font-size: 14px; font-weight: 650; }
 .saved-availability-tools { padding: 0 0 10px; }
 #saved-library-availability label { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; }
 #saved-library-availability label select { max-width: 100%; }
-[data-batch-scope-label] { font-weight: 600; }
 #saved-library-import-status:empty, [data-availability-notice][hidden] { display: none; }
 .saved-batch-header h2 { margin: 0; color: var(--purple-deep); font-size: 1rem; }
 .saved-batch-header .action-btn { min-height: 36px; }
@@ -1774,15 +1794,11 @@ a:focus-visible {
 .saved-batch-row .action-btn { justify-self: end; min-height: 36px; }
 .saved-batch-row a { justify-self: end; color: var(--purple-deep); }
 .saved-batch-row .batch-status { font-size: 13px; overflow-wrap: anywhere; }
-.saved-batch-row .available { color: #24664b; }
-#saved-library-batch .saved-library-other { border-top: 1px solid var(--purple-soft); margin: 0; }
-#saved-library-batch .saved-library-other summary { padding: 10px 0; }
 @media (max-width: 560px) {
     .saved-batch-row { grid-template-columns: minmax(0, 1fr) auto; }
     .saved-batch-row > div { grid-column: 1 / -1; }
 }
 @media (pointer: coarse) {
-    #saved-library-batch button, #saved-library-batch select,
     #saved-library-availability button, #saved-library-availability select { min-height: 44px; }
 }
 .recommendations-container {
@@ -1977,6 +1993,16 @@ a:focus-visible {
             </div>
             <p id="saved-library-import-status" role="status"></p>
             <section id="saved-library-availability" aria-labelledby="saved-availability-heading" hidden>
+                <section class="saved-holds" data-hold-capacity aria-labelledby="saved-holds-heading" hidden>
+                    <header class="saved-batch-header">
+                        <h2 id="saved-holds-heading">Library holds</h2>
+                        <div class="saved-batch-toolbar">
+                            <span class="saved-library-muted" data-holds-status role="status"></span>
+                            <button class="action-btn" type="button" data-refresh-holds>Refresh holds</button>
+                        </div>
+                    </header>
+                    <div class="saved-holds-grid" data-holds-grid></div>
+                </section>
                 <div data-availability-controls>
                     <header class="saved-batch-header">
                         <h2 id="saved-availability-heading" tabindex="-1">Library availability</h2>
@@ -1995,33 +2021,12 @@ a:focus-visible {
                     <div class="saved-batch-toolbar saved-availability-tools">
                         <label>Check at <select class="saved-library-select" data-availability-destination></select></label>
                         <button class="action-btn batch-primary" type="button" data-availability-check>Check these books</button>
+                        <span class="saved-library-muted" data-availability-progress role="status"></span>
+                        <button class="action-btn" type="button" data-availability-finish hidden>Done</button>
                     </div>
                     <div class="saved-batch-summary" data-availability-notice role="status" hidden></div>
                     <ul class="saved-batch-list saved-availability-list" data-availability-books aria-label="Books matching availability filter"></ul>
                 </div>
-                <section id="saved-library-batch" aria-label="Current library check" hidden>
-                    <header class="saved-batch-header">
-                        <span class="saved-batch-destination" data-batch-destination tabindex="-1"></span>
-                        <div class="saved-batch-toolbar">
-                            <button type="button" class="action-btn batch-primary" data-batch-check>Check next 10</button>
-                            <button type="button" class="action-btn" data-batch-close>Close check</button>
-                        </div>
-                    </header>
-                    <div class="saved-batch-summary">
-                        <span data-batch-scope-label hidden></span>
-                        <span data-batch-status role="status"></span>
-                        <span data-batch-range></span>
-                    </div>
-                    <ul class="saved-batch-list saved-availability-list" data-batch-results aria-label="Books you can hold or borrow"></ul>
-                    <details class="saved-library-other" data-batch-held hidden>
-                        <summary>Holds placed</summary>
-                        <ul class="saved-batch-list saved-availability-list" aria-label="Holds placed"></ul>
-                    </details>
-                    <details class="saved-library-other" hidden>
-                        <summary></summary>
-                        <ul class="saved-batch-list saved-availability-list" data-batch-other aria-label="Other results"></ul>
-                    </details>
-                </section>
                 <details id="saved-books-grouped" hidden>
                     <summary>Browse by author and series</summary>
                     <div id="booksToReadContent" class="loading" aria-live="polite">Loading your saved books...</div>
@@ -2034,6 +2039,7 @@ a:focus-visible {
 
     <script src="/static/library-actions.js"></script>
     <script src="/static/saved-library-batch.js"></script>
+    <script src="/static/saved-hold-capacity.js"></script>
     <script src="/static/saved-library-availability.js"></script>
     <script src="/static/ebook-research.js"></script>
     <script>
@@ -5631,9 +5637,6 @@ a:focus-visible {
                     content.dataset.loaded = 'true';
                     content.classList.remove('loading');
                     const savedBooks = Object.values(data.books || {}).flat().sort(compareSavedBookRecency);
-                    const batchBooks = savedBooks
-                        .filter(book => savedBookIsToLookUp(book) && ['ebook', 'audiobook'].includes(book.format));
-                    savedLibraryBatch.update(data.libraries || [], batchBooks);
                     savedLibraryAvailability.update(data.libraries || [], savedBooks);
                     
                     if (data.total === 0) {
@@ -5864,12 +5867,8 @@ a:focus-visible {
         }).catch(error => {
             document.getElementById('saved-library-import-status').textContent = error.message;
         });
-        const savedLibraryBatch = createSavedLibraryBatch(
-            document.getElementById('saved-library-batch'), requestLibraryLookup, loadBooksToRead
-        );
-
         const savedLibraryAvailability = createSavedLibraryAvailability(
-            document.getElementById('saved-library-availability'), savedLibraryBatch, loadBooksToRead,
+            document.getElementById('saved-library-availability'), requestLibraryLookup, loadBooksToRead,
             checkSavedBookLibraries, handleAlreadyRead
         );
 
