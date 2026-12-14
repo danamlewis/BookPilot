@@ -49,3 +49,15 @@ preferred-period borrowing, destination validation, and absence of tab creation.
 `python -m unittest tests.test_library_bridge` tests one-use request intents,
 expiry, replay protection, availability changes, local saves, and failed outcomes.
 Live-library validation requires loading the extension and connecting a library.
+
+## Build dependencies
+
+The Firefox validator uses `web-ext` during development and CI. The extension ZIP
+excludes npm packages. Two overrides in `package.json` select patched releases of
+`css-what` for the selector libraries and `minimatch` for `multimatch`. Revisit
+these overrides when updating `web-ext` and remove them once the dependency tree
+resolves to patched versions on its own.
+
+From the repository root, run `npm ci --prefix browser-extension --ignore-scripts`,
+`npm audit --prefix browser-extension --include=dev` and
+`python scripts/build_library_extension.py --lint` to verify the build.
